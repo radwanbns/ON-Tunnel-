@@ -768,7 +768,36 @@ internal fun ONTunnelApp(
                             selectedId = selectedId,
                             isUpdating = isUpdating,
                             onToggleConnect = ::toggleConnect,
-                            onSelectServer = { select(it.id) },
+                            onSelectServer = { entry ->
+                                if (tampered) {
+                                    message("App integrity check failed – connection disabled")
+                                } else {
+                                    val sameServer = selectedId == entry.id
+                                    select(entry.id)
+                                    when (status) {
+                                        VpnStatus.Disconnected -> onConnect(entry)
+                                        VpnStatus.Connected -> {
+                                            if (!sameServer) {
+                                                scope.launch {
+                                                    onDisconnect()
+                                                    delay(700)
+                                                    onConnect(entry)
+                                                }
+                                            }
+                                        }
+                                        VpnStatus.Connecting -> {
+                                            if (!sameServer) {
+                                                scope.launch {
+                                                    onDisconnect()
+                                                    delay(700)
+                                                    onConnect(entry)
+                                                }
+                                            }
+                                        }
+                                        VpnStatus.Disconnecting -> message("Please wait for disconnection to finish")
+                                    }
+                                }
+                            },
                             onEdit = ::openEditor,
                             onShareUri = ::shareServerUri,
                             onShareJson = ::shareServerJson,
