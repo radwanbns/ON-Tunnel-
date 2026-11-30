@@ -2439,6 +2439,8 @@ private fun HomeServersScreen(
                         entry = entry,
                         selected = entry.id == selectedId,
                         connected = status == VpnStatus.Connected && entry.id == selectedId,
+                        connecting = status == VpnStatus.Connecting && entry.id == selectedId,
+                        failed = status == VpnStatus.Disconnected && entry.id == selectedId && !error.isNullOrBlank(),
                         ping = pings[entry.id],
                         onSelect = { onSelectServer(entry) },
                         onEdit = { onEdit(entry) },
@@ -2467,6 +2469,8 @@ private fun ServerCard(
     entry: ServerEntry,
     selected: Boolean,
     connected: Boolean,
+    connecting: Boolean = false,
+    failed: Boolean = false,
     ping: Int? = null,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
@@ -2538,14 +2542,16 @@ private fun ServerCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         when {
+                            connecting -> "TEST • TESTING"
                             connected -> "TEST • WORKING"
+                            failed || (ping != null && ping == -1) -> "TEST • FAILED"
                             ping != null && ping > 0 -> "TEST • SERVER REACHABLE"
-                            ping != null && ping == -1 -> "TEST • FAILED"
                             else -> "TEST • READY"
                         },
                         color = when {
+                            connecting -> Amber
                             connected || (ping != null && ping > 0) -> GreenOk
-                            ping == -1 -> RedErr
+                            failed || ping == -1 -> RedErr
                             else -> TextMuted
                         },
                         fontSize = 10.sp,
