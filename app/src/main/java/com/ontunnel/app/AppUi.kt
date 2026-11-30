@@ -2401,7 +2401,7 @@ private fun HomeServersScreen(
                         Spacer(Modifier.height(8.dp))
                         ErrorCard("App signature does not match the official build – connection disabled for your safety.", {})
                     }
-                    if (error != null) {
+                    if (error != null && !error.contains("Failed connect to internet", ignoreCase = true)) {
                         Spacer(Modifier.height(8.dp))
                         ErrorCard(error, onDismissError)
                     }
