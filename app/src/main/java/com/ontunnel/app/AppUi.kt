@@ -542,20 +542,18 @@ internal fun ONTunnelApp(
                         horizontalDrag += dragAmount
                     },
                     onDragEnd = {
-                        // RTL navigation: swipe right to move HOME → SERVERS → LOGS → MORE.
+                        // RTL navigation: swipe right to move HOME (connect + servers) → LOGS → MORE.
                         // Swipe left moves back through the same pages.
                         if (horizontalDrag > 60f) {
                             currentTab = when (currentTab) {
-                                "HOME" -> "CONFIG"
-                                "CONFIG" -> "LOGS"
+                                "HOME" -> "LOGS"
                                 "LOGS" -> "MORE"
                                 else -> "MORE"
                             }
                         } else if (horizontalDrag < -60f) {
                             currentTab = when (currentTab) {
                                 "MORE" -> "LOGS"
-                                "LOGS" -> "CONFIG"
-                                "CONFIG" -> "HOME"
+                                "LOGS" -> "HOME"
                                 else -> "HOME"
                             }
                         }
@@ -629,7 +627,7 @@ internal fun ONTunnelApp(
                 )
             } else if (currentTab == "LOGS") {
                 BackHandler { currentTab = "HOME" }
-                LogsScreen(onBack = { currentTab = "HOME" }, onConfig = { currentTab = "CONFIG" }, onMore = { currentTab = "MORE" })
+                LogsScreen(onBack = { currentTab = "HOME" }, onConfig = { currentTab = "HOME" }, onMore = { currentTab = "MORE" })
             } else if (currentTab == "MORE") {
                 BackHandler { currentTab = "HOME" }
                 MoreScreen(
@@ -639,7 +637,7 @@ internal fun ONTunnelApp(
                         store.themeMode = it
                     },
                     onHome = { currentTab = "HOME" },
-                    onServers = { currentTab = "CONFIG" },
+                    onServers = { currentTab = "HOME" },
                     onLogs = { currentTab = "LOGS" }
                 )
             } else {
@@ -661,7 +659,7 @@ internal fun ONTunnelApp(
                             HomeConfigLogsBottomBar(
                                 selectedTab = currentTab,
                                 onHome = { currentTab = "HOME" },
-                                onConfig = { currentTab = "CONFIG" },
+                                onConfig = { currentTab = "HOME" },
                                 onLogs = { currentTab = "LOGS" },
                                 onMore = { currentTab = "MORE" }
                             )
@@ -672,7 +670,7 @@ internal fun ONTunnelApp(
                                     Text("ON Tunnel", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                                 },
                                 navigationIcon = {
-                                    if (currentTab == "CONFIG") Box {
+                                    if (currentTab == "HOME") Box {
                                         IconButton(onClick = { menuOpen = true }) {
                                             Icon(Icons.Default.MoreVert, "Menu")
                                         }
@@ -738,161 +736,52 @@ internal fun ONTunnelApp(
                             )
                         }
                     ) { padding ->
-                        if (currentTab == "HOME") {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize().padding(padding),
-                                contentPadding = PaddingValues(bottom = 28.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                item(key = "connection_hero") {
-                                    ConnectHero(
-                                        status = status,
-                                        detail = statusDetail,
-                                        serverName = selected?.name,
-                                        serverBadge = null,
-                                        busyLocked = status == VpnStatus.Disconnecting,
-                                        onClick = ::toggleConnect
-                                    )
-                                }
-                                // The imported .cot HTML note belongs in HOME's free content area,
-                                // not inside the server row in CONFIG.
-                                if (!selected?.noteHtml.isNullOrBlank()) {
-                                    item(key = "selected_server_note") {
-                                        Box(
-                                            Modifier.fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                        ) {
-                                            HtmlServerNote(selected!!.noteHtml)
-                                        }
-                                    }
-                                }
-                                if (tampered) {
-                                    item(key = "integrity_error") {
-                                        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                                            ErrorCard("App signature does not match the official build – connection disabled for your safety.", {})
-                                        }
-                                    }
-                                }
-                                if (error != null) {
-                                    item(key = "connection_error") {
-                                        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                                            ErrorCard(error, onDismissError)
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            Column(
-                                modifier = Modifier.fillMaxSize().padding(padding)
-                            ) {
-                                // Fixed header: only the server list below is scrollable.
-                                Column(
-                                    Modifier.fillMaxWidth()
-                                        .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        HomeServersScreen(
+                            padding = padding,
+                            status = status,
+                            detail = statusDetail,
+                            error = error,
+                            tampered = tampered,
+                            onDismissError = onDismissError,
+                            selected = selected,
+                            servers = servers,
+                            selectedId = selectedId,
+                            isUpdating = isUpdating,
+                            onToggleConnect = ::toggleConnect,
+                            onSelectServer = { entry ->
+                                if (entry.id != selectedId &&
+                                    (status == VpnStatus.Connected || status == VpnStatus.Connecting)
                                 ) {
-                                    Row(
-                                        Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text("Servers", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.width(8.dp))
-                                        Box(
-                                            Modifier.clip(RoundedCornerShape(10.dp))
-                                                .background(SurfaceHigh)
-                                                .padding(horizontal = 9.dp, vertical = 3.dp)
-                                        ) {
-                                            Text("${servers.size}", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                        }
-                                        Spacer(Modifier.weight(1f))
-                                        Text("Choose a server", color = TextMuted, fontSize = 11.sp)
-                                    }
+                                    onDisconnect()
                                 }
-                                if (tampered) {
-                                    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                                        ErrorCard(
-                                            "App signature does not match the official build – connection disabled for your safety.",
-                                            {}
-                                        )
-                                    }
+                                select(entry.id)
+                            },
+                            onEdit = { openEditor(it) },
+                            onShareUri = { e, locked -> shareServerUri(e, locked) },
+                            onShareJson = { shareServerJson(it) },
+                            onExportCot = { e ->
+                                cotExportEntry = e
+                                cotNoteInput = e.noteHtml
+                                cotLockEnabled = false
+                            },
+                            onDuplicate = { e ->
+                                val copy = e.copy(
+                                    id = java.util.UUID.randomUUID().toString(),
+                                    name = e.name + " copy"
+                                )
+                                saveServers(servers + copy)
+                            },
+                            onDelete = { e ->
+                                if (!e.subscription) {
+                                    saveServers(servers.filter { it.id != e.id })
+                                    if (selectedId == e.id) select("")
                                 }
-                                if (error != null) {
-                                    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                                        ErrorCard(error, onDismissError)
-                                    }
-                                }
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxWidth().weight(1f),
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
-                                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                                ) {
-                                    if (servers.isEmpty()) {
-                                        item(key = "empty_servers") {
-                                            Column(
-                                                Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                                                    .clip(RoundedCornerShape(22.dp))
-                                                    .background(SurfaceC)
-                                                    .padding(28.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally
-                                            ) {
-                                                Icon(Icons.Default.Dns, null, tint = Accent, modifier = Modifier.size(38.dp))
-                                                Spacer(Modifier.height(10.dp))
-                                                Text("No servers yet", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                                Spacer(Modifier.height(4.dp))
-                                                Text(
-                                                    "Use the menu to add a server or update your list.",
-                                                    color = TextMuted,
-                                                    fontSize = 13.sp,
-                                                    textAlign = TextAlign.Center
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                    items(servers, key = { it.id }) { entry ->
-                                        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                                            ServerCard(
-                                                entry = entry,
-                                                badge = "",
-                                                selected = entry.id == selectedId,
-                                                onSelect = {
-                                                    if (entry.id != selectedId &&
-                                                        (status == VpnStatus.Connected || status == VpnStatus.Connecting)
-                                                    ) {
-                                                        onDisconnect()
-                                                    }
-                                                    select(entry.id)
-                                                    currentTab = "HOME"
-                                                    message("Selected: ${entry.name}")
-                                                },
-                                                onEdit = { openEditor(entry) },
-                                                onShareUri = { locked -> shareServerUri(entry, locked) },
-                                                onShareJson = { shareServerJson(entry) },
-                                                onExportCot = {
-                                                    cotExportEntry = entry
-                                                    cotNoteInput = entry.noteHtml
-                                                    cotLockEnabled = false
-                                                },
-                                                onDuplicate = {
-                                                    val copy = entry.copy(
-                                                        id = java.util.UUID.randomUUID().toString(),
-                                                        name = entry.name + " copy"
-                                                    )
-                                                    saveServers(servers + copy)
-                                                },
-                                                onDelete = {
-                                                    if (!entry.subscription) {
-                                                        saveServers(servers.filter { it.id != entry.id })
-                                                        if (selectedId == entry.id) select("")
-                                                    }
-                                                }
-                                            )
-                                        }
-                                    }
-                                    }
-                                }
-                            }
-                        }
+                            },
+                            onAuto = ::selectAuto,
+                            onRandom = ::selectRandom,
+                            onRefresh = { runUpdate(auto = false) },
+                            onAdd = { showAddSheet = true }
+                        )
                     }
                 }
 
@@ -1753,145 +1642,6 @@ private fun v2rayBadge(config: String): String = try {
     "V2Ray"
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun ServerCard(
-    entry: ServerEntry,
-    badge: String,
-    selected: Boolean,
-    onSelect: () -> Unit,
-    onEdit: () -> Unit,
-    onShareUri: (Boolean) -> Unit,
-    onShareJson: () -> Unit,
-    onExportCot: () -> Unit,
-    onDuplicate: () -> Unit,
-    onDelete: () -> Unit
-) {
-    var actionsOpen by remember(entry.id) { mutableStateOf(false) }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = onSelect,
-                onLongClick = {
-                    // Subscription servers are intentionally not manageable by users.
-                    if (!entry.subscription) actionsOpen = true
-                }
-            )
-    ) {
-        Card(
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (selected) SurfaceHigh else SurfaceC
-            ),
-            border = BorderStroke(
-                width = if (selected) 1.dp else 0.7.dp,
-                color = if (selected) Accent else TextMuted.copy(alpha = 0.10f)
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Default.Language,
-                    contentDescription = "Server",
-                    tint = if (selected) Accent else TextMuted,
-                    modifier = Modifier.size(19.dp)
-                )
-
-                Spacer(Modifier.width(9.dp))
-
-                Text(
-                    entry.name,
-                    color = TextMain,
-                    fontSize = 14.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-
-                if (entry.locked) {
-                    Spacer(Modifier.width(5.dp))
-                    Icon(
-                        Icons.Default.Lock,
-                        contentDescription = "Locked server",
-                        tint = TextMuted,
-                        modifier = Modifier.size(15.dp)
-                    )
-                }
-
-                if (selected) {
-                    Spacer(Modifier.width(7.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clip(CircleShape)
-                            .background(Accent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = "Selected server",
-                            tint = OnHero,
-                            modifier = Modifier.size(12.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        DropdownMenu(
-            expanded = actionsOpen,
-            onDismissRequest = { actionsOpen = false }
-        ) {
-            if (!entry.locked && !entry.subscription) {
-                DropdownMenuItem(
-                    text = { Text("Edit server") },
-                    leadingIcon = { Icon(Icons.Default.Edit, null) },
-                    onClick = { actionsOpen = false; onEdit() }
-                )
-            }
-            DropdownMenuItem(
-                text = { Text("Copy server URI") },
-                leadingIcon = { Icon(Icons.Default.Link, null) },
-                onClick = { actionsOpen = false; onShareUri(entry.locked) }
-            )
-            DropdownMenuItem(
-                text = { Text("Copy server JSON") },
-                leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
-                onClick = { actionsOpen = false; onShareJson() }
-            )
-            if (!entry.locked && !entry.subscription) {
-                DropdownMenuItem(
-                    text = { Text("Export server (.cot)") },
-                    leadingIcon = { Icon(Icons.Default.FileDownload, null) },
-                    onClick = { actionsOpen = false; onExportCot() }
-                )
-            }
-            if (!entry.subscription) {
-                DropdownMenuItem(
-                    text = { Text("Duplicate server") },
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
-                    onClick = { actionsOpen = false; onDuplicate() }
-                )
-                DropdownMenuItem(
-                    text = { Text("Delete server") },
-                    leadingIcon = { Icon(Icons.Default.Delete, null, tint = RedErr) },
-                    onClick = { actionsOpen = false; onDelete() }
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun PasteDialog(
     title: String,
@@ -2022,12 +1772,6 @@ private fun HomeConfigLogsBottomBar(
             label = { Text("HOME") }
         )
         NavigationBarItem(
-            selected = selectedTab == "CONFIG",
-            onClick = onConfig,
-            icon = { Icon(Icons.Default.Dns, contentDescription = "Configurations") },
-            label = { Text("SERVERS") }
-        )
-        NavigationBarItem(
             selected = selectedTab == "LOGS",
             onClick = onLogs,
             icon = { Icon(Icons.Default.ReceiptLong, contentDescription = "Logs") },
@@ -2106,6 +1850,447 @@ private fun LogsScreen(onBack: () -> Unit, onConfig: () -> Unit, onMore: () -> U
                         Text(entry.message, color = TextMain, fontSize = 12.sp)
                     }
                 }
+            }
+        }
+    }
+}
+// ═══════════════════════════════════════════════════════════════════════════
+//  New home screen: compact connect panel on top + server list on the same page
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** "🇺🇸 IAM 6" -> ("🇺🇸", "IAM 6"). Flag is empty when the name has no leading flag emoji. */
+private fun splitFlag(name: String): Pair<String, String> {
+    val t = name.trim()
+    if (t.isEmpty()) return "" to t
+    val cp1 = t.codePointAt(0)
+    val len1 = Character.charCount(cp1)
+    if (cp1 in 0x1F1E6..0x1F1FF && t.length > len1) {
+        val cp2 = t.codePointAt(len1)
+        if (cp2 in 0x1F1E6..0x1F1FF) {
+            val end = len1 + Character.charCount(cp2)
+            val rest = t.substring(end).trim()
+            return t.substring(0, end) to rest.ifEmpty { t }
+        }
+    }
+    return "" to t
+}
+
+/**
+ * host:port for servers the user added himself. Subscription / locked servers never
+ * expose their address (same rule as before), so they return null.
+ */
+private fun endpointFor(entry: ServerEntry): String? {
+    if (entry.locked || entry.subscription || entry.isSsh || entry.isOpenVpn) return null
+    return try {
+        val ob = JSONObject(entry.config).getJSONArray("outbounds").getJSONObject(0)
+        val st = ob.optJSONObject("settings")
+        val node = st?.optJSONArray("vnext")?.optJSONObject(0)
+            ?: st?.optJSONArray("servers")?.optJSONObject(0)
+        val addr = node?.optString("address").orEmpty()
+        if (node == null || addr.isBlank()) null else "$addr:${node.optInt("port")}"
+    } catch (_: Exception) {
+        null
+    }
+}
+
+@Composable
+private fun ConnectPanel(
+    status: VpnStatus,
+    detail: String?,
+    serverName: String?,
+    busyLocked: Boolean,
+    onClick: () -> Unit
+) {
+    val active = status == VpnStatus.Connected || status == VpnStatus.Connecting
+    val target = when (status) {
+        VpnStatus.Connected -> GreenOk
+        VpnStatus.Disconnected -> Accent
+        else -> Amber
+    }
+    val color by animateColorAsState(target, label = "panelColor")
+    val label = when (status) {
+        VpnStatus.Connected -> "Connected"
+        VpnStatus.Connecting -> "Connecting…"
+        VpnStatus.Disconnecting -> "Disconnecting…"
+        VpnStatus.Disconnected -> "Not connected"
+    }
+
+    val infinite = rememberInfiniteTransition(label = "pulse")
+    val pulse by infinite.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+        label = "pulseValue"
+    )
+
+    var elapsed by remember { mutableStateOf(0L) }
+    LaunchedEffect(status) {
+        elapsed = 0L
+        if (status == VpnStatus.Connected) {
+            while (true) {
+                delay(1000)
+                elapsed += 1
+            }
+        }
+    }
+
+    val shape = RoundedCornerShape(28.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(color.copy(alpha = 0.24f), SurfaceC)))
+            .border(1.dp, color.copy(alpha = 0.35f), shape)
+            .padding(start = 20.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = color, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(2.dp))
+            val sub = when {
+                status == VpnStatus.Connected -> formatElapsed(elapsed)
+                !detail.isNullOrBlank() -> detail
+                status == VpnStatus.Disconnected -> "Tap the button to connect"
+                else -> ""
+            }
+            if (sub.isNotEmpty()) {
+                Text(
+                    sub,
+                    color = if (status == VpnStatus.Connected) TextMain else TextMuted,
+                    fontSize = if (status == VpnStatus.Connected) 20.sp else 13.sp,
+                    fontWeight = if (status == VpnStatus.Connected) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.clip(RoundedCornerShape(20.dp)).background(Bg.copy(alpha = 0.45f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Public, null, tint = color, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    serverName ?: "No server selected",
+                    color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 170.dp)
+                )
+            }
+        }
+        Box(Modifier.size(124.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val maxR = size.minDimension / 2f
+                drawCircle(color.copy(alpha = 0.10f), radius = maxR * 0.92f)
+                drawCircle(color.copy(alpha = 0.16f), radius = maxR * 0.72f)
+                if (active) {
+                    for (i in 0..1) {
+                        val f = (pulse + i * 0.5f) % 1f
+                        drawCircle(
+                            color.copy(alpha = (1f - f) * 0.4f),
+                            radius = maxR * (0.62f + 0.38f * f),
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                    }
+                }
+            }
+            Box(
+                Modifier.size(84.dp)
+                    .shadow(14.dp, CircleShape, ambientColor = color, spotColor = color)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.72f))))
+                    .clickable(enabled = !busyLocked, onClick = onClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.PowerSettingsNew, contentDescription = "Connect",
+                    tint = OnHero, modifier = Modifier.size(40.dp)
+                )
+            }
+            if (status == VpnStatus.Connecting || status == VpnStatus.Disconnecting) {
+                CircularProgressIndicator(Modifier.size(98.dp), color = color, strokeWidth = 3.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionChip(icon: ImageVector, text: String, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(20.dp))
+            .background(SurfaceHigh)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = Accent, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun HomeServersScreen(
+    padding: PaddingValues,
+    status: VpnStatus,
+    detail: String?,
+    error: String?,
+    tampered: Boolean,
+    onDismissError: () -> Unit,
+    selected: ServerEntry?,
+    servers: List<ServerEntry>,
+    selectedId: String,
+    isUpdating: Boolean,
+    onToggleConnect: () -> Unit,
+    onSelectServer: (ServerEntry) -> Unit,
+    onEdit: (ServerEntry) -> Unit,
+    onShareUri: (ServerEntry, Boolean) -> Unit,
+    onShareJson: (ServerEntry) -> Unit,
+    onExportCot: (ServerEntry) -> Unit,
+    onDuplicate: (ServerEntry) -> Unit,
+    onDelete: (ServerEntry) -> Unit,
+    onAuto: () -> Unit,
+    onRandom: () -> Unit,
+    onRefresh: () -> Unit,
+    onAdd: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(padding)) {
+        ConnectPanel(
+            status = status,
+            detail = detail,
+            serverName = selected?.name,
+            busyLocked = status == VpnStatus.Disconnecting,
+            onClick = onToggleConnect
+        )
+
+        if (tampered) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                ErrorCard("App signature does not match the official build – connection disabled for your safety.", {})
+            }
+        }
+        if (error != null) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                ErrorCard(error, onDismissError)
+            }
+        }
+
+        // Section header
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Servers", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(10.dp)).background(SurfaceHigh)
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
+            ) {
+                Text("${servers.size}", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onRefresh, enabled = !isUpdating) {
+                if (isUpdating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, "Update servers", tint = TextMain)
+            }
+            IconButton(onClick = onAdd) {
+                Icon(Icons.Default.Add, "Add server", tint = TextMain)
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ActionChip(Icons.Default.AutoAwesome, "Auto select", onAuto)
+            ActionChip(Icons.Default.Shuffle, "Random", onRandom)
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            if (!selected?.noteHtml.isNullOrBlank()) {
+                item(key = "selected_server_note") {
+                    HtmlServerNote(selected!!.noteHtml)
+                }
+            }
+            if (servers.isEmpty()) {
+                item(key = "empty_servers") {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(SurfaceC)
+                            .padding(28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(Icons.Default.Dns, null, tint = Accent, modifier = Modifier.size(38.dp))
+                        Spacer(Modifier.height(10.dp))
+                        Text("No servers yet", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Tap + to add a server or refresh to update your list.",
+                            color = TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                items(servers, key = { it.id }) { entry ->
+                    ServerCard(
+                        entry = entry,
+                        selected = entry.id == selectedId,
+                        connected = status == VpnStatus.Connected && entry.id == selectedId,
+                        onSelect = { onSelectServer(entry) },
+                        onEdit = { onEdit(entry) },
+                        onShareUri = { locked -> onShareUri(entry, locked) },
+                        onShareJson = { onShareJson(entry) },
+                        onExportCot = { onExportCot(entry) },
+                        onDuplicate = { onDuplicate(entry) },
+                        onDelete = { onDelete(entry) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ServerCard(
+    entry: ServerEntry,
+    selected: Boolean,
+    connected: Boolean,
+    onSelect: () -> Unit,
+    onEdit: () -> Unit,
+    onShareUri: (Boolean) -> Unit,
+    onShareJson: () -> Unit,
+    onExportCot: () -> Unit,
+    onDuplicate: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var actionsOpen by remember(entry.id) { mutableStateOf(false) }
+    val shape = RoundedCornerShape(18.dp)
+    val ring = when {
+        connected -> GreenOk
+        selected -> Accent
+        else -> TextMuted.copy(alpha = 0.14f)
+    }
+    val flagAndTitle = remember(entry.name) { splitFlag(entry.name) }
+    val badge = remember(entry.id, entry.config) { badgeFor(entry) }
+    val endpoint = remember(entry.id, entry.config, entry.locked, entry.subscription) { endpointFor(entry) }
+
+    Box(
+        Modifier.fillMaxWidth().combinedClickable(
+            onClick = onSelect,
+            onLongClick = { if (!entry.subscription) actionsOpen = true }
+        )
+    ) {
+        Row(
+            Modifier.fillMaxWidth()
+                .clip(shape)
+                .background(if (selected) SurfaceHigh else SurfaceC)
+                .border(BorderStroke(if (selected) 1.5.dp else 0.8.dp, ring), shape)
+                .padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape)
+                    .background((if (connected) GreenOk else Accent).copy(alpha = 0.13f)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (flagAndTitle.first.isNotEmpty()) {
+                    Text(flagAndTitle.first, fontSize = 22.sp)
+                } else {
+                    Icon(
+                        Icons.Default.Public, null,
+                        tint = if (connected) GreenOk else Accent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    flagAndTitle.second,
+                    color = TextMain,
+                    fontSize = 15.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BadgeChip(badge)
+                    if (endpoint != null) {
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            endpoint,
+                            color = TextMuted, fontSize = 11.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            if (entry.locked) {
+                Icon(
+                    Icons.Default.Lock, "Locked server",
+                    tint = TextMuted, modifier = Modifier.padding(horizontal = 4.dp).size(15.dp)
+                )
+            }
+            if (selected) {
+                Box(
+                    Modifier.padding(horizontal = 4.dp).size(22.dp).clip(CircleShape)
+                        .background(if (connected) GreenOk else Accent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Check, "Selected server", tint = OnHero, modifier = Modifier.size(14.dp))
+                }
+            }
+            if (!entry.subscription) {
+                IconButton(onClick = { actionsOpen = true }, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Default.MoreVert, "Server actions", tint = TextMuted, modifier = Modifier.size(20.dp))
+                }
+            } else {
+                Spacer(Modifier.width(6.dp))
+            }
+        }
+
+        DropdownMenu(expanded = actionsOpen, onDismissRequest = { actionsOpen = false }) {
+            if (!entry.locked && !entry.subscription) {
+                DropdownMenuItem(
+                    text = { Text("Edit server") },
+                    leadingIcon = { Icon(Icons.Default.Edit, null) },
+                    onClick = { actionsOpen = false; onEdit() }
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Copy server URI") },
+                leadingIcon = { Icon(Icons.Default.Link, null) },
+                onClick = { actionsOpen = false; onShareUri(entry.locked) }
+            )
+            DropdownMenuItem(
+                text = { Text("Copy server JSON") },
+                leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+                onClick = { actionsOpen = false; onShareJson() }
+            )
+            if (!entry.locked && !entry.subscription) {
+                DropdownMenuItem(
+                    text = { Text("Export server (.cot)") },
+                    leadingIcon = { Icon(Icons.Default.FileDownload, null) },
+                    onClick = { actionsOpen = false; onExportCot() }
+                )
+            }
+            if (!entry.subscription) {
+                DropdownMenuItem(
+                    text = { Text("Duplicate server") },
+                    leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+                    onClick = { actionsOpen = false; onDuplicate() }
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete server") },
+                    leadingIcon = { Icon(Icons.Default.Delete, null, tint = RedErr) },
+                    onClick = { actionsOpen = false; onDelete() }
+                )
             }
         }
     }
