@@ -684,7 +684,13 @@ internal fun ONTunnelApp(
                                         Text("ON Tunnel", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                                     }
                                 },
-                                actions = { /* Add server is available beside the Servers heading. */ },
+                                actions = {
+                                    if (currentTab == "HOME") {
+                                        IconButton(onClick = { currentTab = "MORE" }) {
+                                            Icon(Icons.Default.Settings, contentDescription = "More settings")
+                                        }
+                                    }
+                                },
                                 navigationIcon = {
                                     if (currentTab == "HOME") Box {
                                         IconButton(onClick = { menuOpen = true }) {
@@ -728,11 +734,6 @@ internal fun ONTunnelApp(
                                                     menuOpen = false
                                                     message("Open a server's three-dot menu and choose Export server (.cot)")
                                                 }
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text("More settings") },
-                                                leadingIcon = { Icon(Icons.Default.Settings, null) },
-                                                onClick = { menuOpen = false; currentTab = "MORE" }
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Telegram channel") },
