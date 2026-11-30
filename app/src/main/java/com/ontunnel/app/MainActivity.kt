@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
                     statusDetail = null
                     if (activeProto == "ssh") { clearSshHooks(); SshTunnelService.stop(this@MainActivity); activeProto = "" }
                     if (activeProto == "v2ray") activeProto = ""
-                    errorMessage = if (probeFailed) null else detail
+                    errorMessage = detail
                 }
             }
         }
