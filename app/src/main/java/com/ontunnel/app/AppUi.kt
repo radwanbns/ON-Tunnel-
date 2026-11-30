@@ -748,14 +748,14 @@ internal fun ONTunnelApp(
                                     }
                                 },
                                 actions = {
-                                    IconButton(onClick = { currentTab = "MORE" }) {
-                                        Icon(Icons.Default.MoreHoriz, contentDescription = "More", tint = TextMain)
+                                    IconButton(onClick = { showAddSheet = true }) {
+                                        Icon(Icons.Default.Add, contentDescription = "Add server", tint = TextMain)
                                     }
                                 },
                                 navigationIcon = {
                                     if (currentTab == "HOME") Box {
                                         IconButton(onClick = { menuOpen = true }) {
-                                            Icon(Icons.Default.MoreVert, "Menu")
+                                            Icon(Icons.Default.Menu, "Menu")
                                         }
                                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                             DropdownMenuItem(
@@ -797,6 +797,11 @@ internal fun ONTunnelApp(
                                                 }
                                             )
                                             DropdownMenuItem(
+                                                text = { Text("More settings") },
+                                                leadingIcon = { Icon(Icons.Default.Settings, null) },
+                                                onClick = { menuOpen = false; currentTab = "MORE" }
+                                            )
+                                            DropdownMenuItem(
                                                 text = { Text("Telegram channel") },
                                                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null) },
                                                 onClick = { menuOpen = false; openTelegram(context) }
@@ -818,76 +823,40 @@ internal fun ONTunnelApp(
                             )
                         }
                     ) { padding ->
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(padding)
-                                .padding(horizontal = 24.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                "ON Tunnel",
-                                color = TextMain,
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(Modifier.height(36.dp))
-                            OutlinedButton(
-                                onClick = { showServerPicker = true },
-                                modifier = Modifier.fillMaxWidth().height(58.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(Icons.Default.Dns, contentDescription = null)
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    selected?.name ?: "Choose server",
-                                    modifier = Modifier.weight(1f),
-                                    textAlign = TextAlign.Start,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose server")
-                            }
-                            Spacer(Modifier.height(22.dp))
-                            Button(
-                                onClick = ::toggleConnect,
-                                enabled = status != VpnStatus.Disconnecting,
-                                modifier = Modifier.fillMaxWidth().height(58.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = when (status) {
-                                        VpnStatus.Connected -> GreenOk
-                                        VpnStatus.Connecting, VpnStatus.Disconnecting -> Amber
-                                        VpnStatus.Disconnected -> Accent
-                                    }
-                                )
-                            ) {
-                                Text(
-                                    when (status) {
-                                        VpnStatus.Connected -> "DISCONNECT"
-                                        VpnStatus.Connecting -> "CONNECTING…"
-                                        VpnStatus.Disconnecting -> "DISCONNECTING…"
-                                        VpnStatus.Disconnected -> "CONNECT"
-                                    },
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            if (statusDetail != null && status != VpnStatus.Disconnected) {
-                                Spacer(Modifier.height(12.dp))
-                                Text(statusDetail, color = TextMuted, fontSize = 12.sp)
-                            }
-                            if (tampered) {
-                                Spacer(Modifier.height(14.dp))
-                                ErrorCard(
-                                    "App signature does not match the official build – connection disabled for your safety.",
-                                    {}
-                                )
-                            }
-                            if (error != null) {
-                                Spacer(Modifier.height(10.dp))
-                                ErrorCard(error, onDismissError)
-                            }
-                        }
+                        HomeServersScreen(
+                            padding = padding,
+                            status = status,
+                            detail = statusDetail,
+                            error = error,
+                            tampered = tampered,
+                            onDismissError = onDismissError,
+                            selected = selected,
+                            servers = servers,
+                            selectedId = selectedId,
+                            isUpdating = isUpdating,
+                            onToggleConnect = ::toggleConnect,
+                            onSelectServer = { select(it.id) },
+                            onEdit = ::openEditor,
+                            onShareUri = ::shareServerUri,
+                            onShareJson = ::shareServerJson,
+                            onExportCot = { entry -> cotExportEntry = entry; cotNoteInput = ""; cotLockEnabled = false },
+                            onDuplicate = { entry ->
+                                val duplicate = entry.copy(id = java.util.UUID.randomUUID().toString(), name = entry.name + " (Copy)")
+                                saveServers(servers + duplicate)
+                                select(duplicate.id)
+                                message("Server duplicated")
+                            },
+                            onDelete = { entry ->
+                                saveServers(servers.filterNot { it.id == entry.id })
+                                if (selectedId == entry.id) select(servers.firstOrNull { it.id != entry.id }?.id.orEmpty())
+                                message("Server deleted")
+                            },
+                            onAuto = ::selectAuto,
+                            onRandom = ::selectRandom,
+                            onRefresh = { runUpdate(auto = false) },
+                            onAdd = { showAddSheet = true },
+                            serverManagementOnly = true
+                        )
                     }
                 }
 
@@ -2513,6 +2482,14 @@ private fun HomeServersScreen(
                 }
             }
             }
+            if (serverManagementOnly && (tampered || error != null)) {
+                item(key = "server_status_messages") {
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        if (tampered) ErrorCard("App signature does not match the official build – connection disabled for your safety.", {})
+                        if (error != null) ErrorCard(error, onDismissError)
+                    }
+                }
+            }
             // 3 — list header: search, actions, chips
             item(key = "list_header") {
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -2589,15 +2566,12 @@ private fun HomeServersScreen(
             }
         }
 
-        // Small connect button appears once the big one has scrolled out of view
-        if (showFab) {
-            ConnectFab(
-                status = status,
-                busyLocked = status == VpnStatus.Disconnecting,
-                onClick = onToggleConnect,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp)
-            )
-        }
+        ConnectFab(
+            status = status,
+            busyLocked = status == VpnStatus.Disconnecting,
+            onClick = onToggleConnect,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 18.dp)
+        )
     }
 }
 
