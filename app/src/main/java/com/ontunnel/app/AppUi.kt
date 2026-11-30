@@ -823,7 +823,7 @@ internal fun ONTunnelApp(
                                 Spacer(Modifier.height(10.dp))
                                 ErrorCard(error, onDismissError)
                             }
-                        })
+                        }
                     }
                 }
 
