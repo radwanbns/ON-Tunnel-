@@ -2402,6 +2402,16 @@ private fun HomeServersScreen(
                     }
                 }
             }
+            item(key = "server_count") {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Servers", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    Text("${servers.size}", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             // 4+ — servers
             if (visible.isEmpty()) {
                 item(key = "empty_servers") {
@@ -2474,8 +2484,6 @@ private fun ServerCard(
         else -> TextMuted.copy(alpha = 0.14f)
     }
     val flagAndTitle = remember(entry.name) { splitFlag(entry.name) }
-    val badge = remember(entry.id, entry.config) { badgeFor(entry) }
-    val endpoint = remember(entry.id, entry.config, entry.locked, entry.subscription) { endpointFor(entry) }
 
     Box(
         Modifier.fillMaxWidth().combinedClickable(
@@ -2512,25 +2520,38 @@ private fun ServerCard(
             }
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    flagAndTitle.second,
-                    color = TextMain,
-                    fontSize = 13.sp,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BadgeChip(badge)
-                    if (endpoint != null) {
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            endpoint,
-                            color = TextMuted, fontSize = 11.sp,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
+                    if (flagAndTitle.first.isNotEmpty()) {
+                        Text(flagAndTitle.first, fontSize = 16.sp)
+                        Spacer(Modifier.width(6.dp))
                     }
+                    Text(
+                        flagAndTitle.second,
+                        color = TextMain,
+                        fontSize = 13.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (selected) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        when {
+                            connected -> "TEST • WORKING"
+                            ping != null && ping > 0 -> "TEST • SERVER REACHABLE"
+                            ping != null && ping == -1 -> "TEST • FAILED"
+                            else -> "TEST • READY"
+                        },
+                        color = when {
+                            connected || (ping != null && ping > 0) -> GreenOk
+                            ping == -1 -> RedErr
+                            else -> TextMuted
+                        },
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
                 }
             }
             if (ping != null && ping != -2) {
