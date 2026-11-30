@@ -7,6 +7,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.TrafficStats
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
@@ -184,11 +186,33 @@ private fun ServerPickerDialog(
     }
 }
 
-private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"></head><body style="margin:0;padding:0;background:transparent;display:flex;justify-content:center;overflow:hidden"><script>var atOptions={'key':'2eece95db23abf89c409ffb2abc4e47c','format':'iframe','height':50,'width':320,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/2eece95db23abf89c409ffb2abc4e47c"></script></body></html>"""
+private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>html,body{margin:0;padding:0;width:100%;height:50px;min-height:50px;overflow:hidden;background:transparent}body{display:flex;align-items:center;justify-content:center}iframe{max-width:100%;border:0}</style></head><body><script>var atOptions={'key':'2eece95db23abf89c409ffb2abc4e47c','format':'iframe','height':50,'width':320,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/2eece95db23abf89c409ffb2abc4e47c"></script></body></html>"""
 
 private const val ONTUNNEL_NATIVE_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:transparent"><script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/a616c9d9b5d3661c6ceb8d6d3c67bf0b"></script><div id="container-a616c9d9b5d3661c6ceb8d6d3c67bf0b"></div></body></html>"""
 
 private const val ONTUNNEL_SMARTLINK = "https://asiafilm.org/4/7b0958aa0beec71b026e4ee5b017f0c5"
+
+private fun hasValidatedInternet(context: Context): Boolean {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        ?: return false
+    val network = manager.activeNetwork ?: return false
+    val capabilities = manager.getNetworkCapabilities(network) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}
+
+@Composable
+private fun rememberInternetAvailable(): Boolean {
+    val context = LocalContext.current
+    var available by remember { mutableStateOf(hasValidatedInternet(context)) }
+    LaunchedEffect(context) {
+        while (true) {
+            available = hasValidatedInternet(context)
+            delay(2500)
+        }
+    }
+    return available
+}
 
 @Composable
 private fun AdWebView(
@@ -248,15 +272,17 @@ private fun AdWebView(
 
 @Composable
 private fun HomeAdPlacements() {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        AdWebView(
-            modifier = Modifier.width(320.dp).height(56.dp),
-            html = ONTUNNEL_BANNER_HTML
-        )
+    val internetAvailable = rememberInternetAvailable()
+    if (internetAvailable) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AdWebView(
+                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().height(56.dp),
+                html = ONTUNNEL_BANNER_HTML
+            )
+        }
     }
 }
 
@@ -368,6 +394,7 @@ internal fun ONTunnelApp(
     var pendingServerList by remember { mutableStateOf<List<ServerEntry>?>(null) }
     // Shown on EVERY app launch (rememberSaveable only survives rotation, not a new launch)
     var showTelegram by rememberSaveable { mutableStateOf(true) }
+    val internetAvailable = rememberInternetAvailable()
     var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
     var showNativeLaunchAd by rememberSaveable { mutableStateOf(true) }
     var smartLinkShownThisConnection by rememberSaveable { mutableStateOf(false) }
@@ -978,11 +1005,11 @@ internal fun ONTunnelApp(
 
             } // end else (no editor)
 
-            if (showNativeLaunchAd) {
+            if (internetAvailable && showNativeLaunchAd) {
                 NativeLaunchAdDialog(onDismiss = { showNativeLaunchAd = false })
             }
 
-            if (showSmartLinkAd) {
+            if (internetAvailable && showSmartLinkAd) {
                 SmartLinkAdDialog(onDismiss = { showSmartLinkAd = false })
             }
 
@@ -2553,7 +2580,7 @@ private fun HomeServersScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 100.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 170.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (!serverManagementOnly) {
@@ -2648,15 +2675,15 @@ private fun HomeServersScreen(
                     )
                 }
             }
-            // Banner is placed after the server cards, never above the list.
+        }
+        }
+            // Fixed banner slot at the bottom of the screen; it does not depend on
+            // scrolling to the end of the server list.
             if (!serverManagementOnly) {
-                item(key = "home_banner_bottom") {
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 74.dp)) {
                     HomeAdPlacements()
                 }
             }
-        }
-        }
-
         }
         ConnectFab(
             status = status,
