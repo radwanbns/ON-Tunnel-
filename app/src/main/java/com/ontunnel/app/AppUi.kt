@@ -2346,7 +2346,8 @@ private fun HomeServersScreen(
     }
     val showFab by remember { derivedStateOf { listState.firstVisibleItemIndex >= 1 } }
 
-    Column(Modifier.fillMaxSize().padding(padding)) {
+    Box(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize()) {
         // Keep the server heading fixed while only the server cards scroll.
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
@@ -2458,6 +2459,7 @@ private fun HomeServersScreen(
         }
         }
 
+        }
         ConnectFab(
             status = status,
             busyLocked = status == VpnStatus.Disconnecting,
