@@ -195,17 +195,17 @@ class MainActivity : ComponentActivity() {
                     // Final UI-side safeguard: never show the internal generate_204 probe URL
                     // or its low-level EOF/Google error text on the Home screen.
                     val rawDetail = intent.getStringExtra(ONTunnelVpnService.EXTRA_ERROR).orEmpty()
-                    val detail = if (
+                    val probeFailed =
                         rawDetail.contains("generate_204", ignoreCase = true) ||
                         rawDetail.contains("google.com", ignoreCase = true) ||
                         rawDetail.contains("EOF", ignoreCase = true)
-                    ) "Failed connect to internet" else rawDetail.take(300)
+                    val detail = if (probeFailed) "Internet connectivity probe failed" else rawDetail.take(300)
                     AppLogs.add(this@MainActivity, "V2Ray error: $detail")
                     status = VpnStatus.Disconnected
                     statusDetail = null
                     if (activeProto == "ssh") { clearSshHooks(); SshTunnelService.stop(this@MainActivity); activeProto = "" }
                     if (activeProto == "v2ray") activeProto = ""
-                    errorMessage = detail
+                    errorMessage = if (probeFailed) null else detail
                 }
             }
         }
