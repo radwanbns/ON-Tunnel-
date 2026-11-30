@@ -668,16 +668,18 @@ internal fun ONTunnelApp(
                         containerColor = Color.Transparent,
                         snackbarHost = { SnackbarHost(snackbar) },
                         bottomBar = {
-                            HomeConfigLogsBottomBar(
-                                selectedTab = currentTab,
-                                onHome = { currentTab = "HOME" },
-                                onConfig = { currentTab = "HOME" },
-                                onLogs = { currentTab = "LOGS" },
-                                onMore = { currentTab = "MORE" }
-                            )
+                            if (currentTab != "HOME") {
+                                HomeConfigLogsBottomBar(
+                                    selectedTab = currentTab,
+                                    onHome = { currentTab = "HOME" },
+                                    onConfig = { currentTab = "HOME" },
+                                    onLogs = { currentTab = "LOGS" },
+                                    onMore = { currentTab = "MORE" }
+                                )
+                            }
                         },
                         topBar = {
-                            CenterAlignedTopAppBar(
+                            if (currentTab != "HOME") CenterAlignedTopAppBar(
                                 title = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.Shield, null, tint = Accent, modifier = Modifier.size(22.dp))
@@ -752,52 +754,76 @@ internal fun ONTunnelApp(
                             )
                         }
                     ) { padding ->
-                        HomeServersScreen(
-                            padding = padding,
-                            status = status,
-                            detail = statusDetail,
-                            error = error,
-                            tampered = tampered,
-                            onDismissError = onDismissError,
-                            selected = selected,
-                            servers = servers,
-                            selectedId = selectedId,
-                            isUpdating = isUpdating,
-                            onToggleConnect = ::toggleConnect,
-                            onSelectServer = { entry ->
-                                if (entry.id != selectedId &&
-                                    (status == VpnStatus.Connected || status == VpnStatus.Connecting)
-                                ) {
-                                    onDisconnect()
-                                }
-                                select(entry.id)
-                            },
-                            onEdit = { openEditor(it) },
-                            onShareUri = { e, locked -> shareServerUri(e, locked) },
-                            onShareJson = { shareServerJson(it) },
-                            onExportCot = { e ->
-                                cotExportEntry = e
-                                cotNoteInput = e.noteHtml
-                                cotLockEnabled = false
-                            },
-                            onDuplicate = { e ->
-                                val copy = e.copy(
-                                    id = java.util.UUID.randomUUID().toString(),
-                                    name = e.name + " copy"
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(padding)
+                                .padding(horizontal = 24.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                "ON Tunnel",
+                                color = TextMain,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.height(36.dp))
+                            OutlinedButton(
+                                onClick = { showServerPicker = true },
+                                modifier = Modifier.fillMaxWidth().height(58.dp),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Default.Dns, contentDescription = null)
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    selected?.name ?: "Choose server",
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Start,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                saveServers(servers + copy)
-                            },
-                            onDelete = { e ->
-                                if (!e.subscription) {
-                                    saveServers(servers.filter { it.id != e.id })
-                                    if (selectedId == e.id) select("")
-                                }
-                            },
-                            onAuto = ::selectAuto,
-                            onRandom = ::selectRandom,
-                            onRefresh = { runUpdate(auto = false) },
-                            onAdd = { showAddSheet = true }
-                        )
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose server")
+                            }
+                            Spacer(Modifier.height(22.dp))
+                            Button(
+                                onClick = ::toggleConnect,
+                                enabled = status != VpnStatus.Disconnecting,
+                                modifier = Modifier.fillMaxWidth().height(58.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = when (status) {
+                                        VpnStatus.Connected -> GreenOk
+                                        VpnStatus.Connecting, VpnStatus.Disconnecting -> Amber
+                                        VpnStatus.Disconnected -> Accent
+                                    }
+                                )
+                            ) {
+                                Text(
+                                    when (status) {
+                                        VpnStatus.Connected -> "DISCONNECT"
+                                        VpnStatus.Connecting -> "CONNECTING…"
+                                        VpnStatus.Disconnecting -> "DISCONNECTING…"
+                                        VpnStatus.Disconnected -> "CONNECT"
+                                    },
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            if (statusDetail != null && status != VpnStatus.Disconnected) {
+                                Spacer(Modifier.height(12.dp))
+                                Text(statusDetail, color = TextMuted, fontSize = 12.sp)
+                            }
+                            if (tampered) {
+                                Spacer(Modifier.height(14.dp))
+                                ErrorCard(
+                                    "App signature does not match the official build – connection disabled for your safety.",
+                                    {}
+                                )
+                            }
+                            if (error != null) {
+                                Spacer(Modifier.height(10.dp))
+                                ErrorCard(error, onDismissError)
+                            }
+                        })
                     }
                 }
 
