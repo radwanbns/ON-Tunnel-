@@ -2571,10 +2571,8 @@ private fun HomeServersScreen(
 
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {
-        // Banner is placed at the top of the server screen, before the server heading.
-        if (!serverManagementOnly) {
-            HomeAdPlacements()
-        }
+        // Always show the banner on the main server screen when internet is available.
+        HomeAdPlacements()
         // Keep the server heading fixed while only the server cards scroll.
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
