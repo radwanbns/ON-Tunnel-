@@ -2495,7 +2495,7 @@ private fun ServerCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                Modifier.size(44.dp).clip(CircleShape)
+                Modifier.size(32.dp).clip(CircleShape)
                     .background((if (connected) GreenOk else Accent).copy(alpha = 0.13f)),
                 contentAlignment = Alignment.Center
             ) {
