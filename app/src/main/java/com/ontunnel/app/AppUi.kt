@@ -238,10 +238,34 @@ private fun HomeAdPlacements() {
             modifier = Modifier.width(320.dp).height(56.dp),
             html = ONTUNNEL_BANNER_HTML
         )
-        AdWebView(
-            modifier = Modifier.fillMaxWidth().height(170.dp),
-            html = ONTUNNEL_NATIVE_HTML
-        )
+    }
+}
+
+@Composable
+private fun NativeLaunchAdDialog(onDismiss: () -> Unit) {
+    BackHandler(onBack = onDismiss)
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = true)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = SurfaceC
+        ) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Advertisement", color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Close advertisement", tint = TextMain)
+                    }
+                }
+                AdWebView(
+                    modifier = Modifier.fillMaxWidth().height(300.dp),
+                    html = ONTUNNEL_NATIVE_HTML
+                )
+            }
+        }
     }
 }
 
@@ -319,6 +343,7 @@ internal fun ONTunnelApp(
     // Shown on EVERY app launch (rememberSaveable only survives rotation, not a new launch)
     var showTelegram by rememberSaveable { mutableStateOf(true) }
     var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
+    var showNativeLaunchAd by rememberSaveable { mutableStateOf(true) }
     var smartLinkShownThisConnection by rememberSaveable { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
@@ -926,6 +951,10 @@ internal fun ONTunnelApp(
 
 
             } // end else (no editor)
+
+            if (showNativeLaunchAd) {
+                NativeLaunchAdDialog(onDismiss = { showNativeLaunchAd = false })
+            }
 
             if (showSmartLinkAd) {
                 SmartLinkAdDialog(onDismiss = { showSmartLinkAd = false })
