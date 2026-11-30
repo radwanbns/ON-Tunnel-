@@ -2780,6 +2780,7 @@ private fun ServerCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
+            }
             // GitHub subscription servers are read-only; selection is shown only by the check mark.
             if (testing || (selected && (connecting || connected || failed || ping != null))) {
                     Spacer(Modifier.width(6.dp))
