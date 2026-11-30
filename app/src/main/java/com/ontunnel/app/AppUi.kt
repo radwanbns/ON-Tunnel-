@@ -186,7 +186,7 @@ private fun ServerPickerDialog(
     }
 }
 
-private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=320,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;padding:0;width:320px;height:50px;min-width:320px;max-width:320px;min-height:50px;max-height:50px;overflow:hidden;background:transparent}body{display:block}iframe{width:320px!important;height:50px!important;max-width:320px!important;border:0!important;display:block!important}</style></head><body><script>var atOptions={'key':'2eece95db23abf89c409ffb2abc4e47c','format':'iframe','height':50,'width':320,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/2eece95db23abf89c409ffb2abc4e47c"></script></body></html>"""
+private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;padding:0;width:320px;height:50px;overflow:hidden;background:transparent}body{display:block}iframe{border:0!important;display:block!important;max-width:100%!important}</style></head><body><script>atOptions={'key':'2eece95db23abf89c409ffb2abc4e47c','format':'iframe','height':50,'width':320,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/2eece95db23abf89c409ffb2abc4e47c"></script></body></html>"""
 
 private const val ONTUNNEL_NATIVE_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:transparent"><script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/a616c9d9b5d3661c6ceb8d6d3c67bf0b"></script><div id="container-a616c9d9b5d3661c6ceb8d6d3c67bf0b"></div></body></html>"""
 
@@ -218,6 +218,7 @@ private fun AdWebView(
     modifier: Modifier,
     html: String? = null,
     url: String? = null,
+    baseUrl: String = "https://bellnewyork.org/",
     openClickedLinksExternally: Boolean = false
 ) {
     val context = LocalContext.current
@@ -265,7 +266,7 @@ private fun AdWebView(
                 }
                 webChromeClient = WebChromeClient()
                 if (url != null) loadUrl(url)
-                else loadDataWithBaseURL("https://bellnewyork.org/", html.orEmpty(), "text/html", "UTF-8", null)
+                else loadDataWithBaseURL(baseUrl, html.orEmpty(), "text/html", "UTF-8", null)
             }
         },
         update = { }
@@ -277,12 +278,13 @@ private fun HomeAdPlacements() {
     val internetAvailable = rememberInternetAvailable()
     if (internetAvailable) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
             contentAlignment = Alignment.Center
         ) {
             AdWebView(
-                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().height(56.dp),
-                html = ONTUNNEL_BANNER_HTML
+                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().height(50.dp),
+                html = ONTUNNEL_BANNER_HTML,
+                baseUrl = "https://config-download.blogspot.com/"
             )
         }
     }
