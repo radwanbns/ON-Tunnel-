@@ -747,11 +747,7 @@ internal fun ONTunnelApp(
                                         Text("ON Tunnel", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                                     }
                                 },
-                                actions = {
-                                    IconButton(onClick = { showAddSheet = true }) {
-                                        Icon(Icons.Default.Add, contentDescription = "Add server", tint = TextMain)
-                                    }
-                                },
+                                actions = { /* Add server is available beside the Servers heading. */ },
                                 navigationIcon = {
                                     if (currentTab == "HOME") Box {
                                         IconButton(onClick = { menuOpen = true }) {
