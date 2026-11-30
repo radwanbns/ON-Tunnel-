@@ -2595,7 +2595,7 @@ private fun HomeServersScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 170.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (!serverManagementOnly) {
@@ -2688,12 +2688,6 @@ private fun HomeServersScreen(
                         onDuplicate = { onDuplicate(entry) },
                         onDelete = { onDelete(entry) }
                     )
-                }
-            }
-            // Place the banner directly after the final server card, not above the list.
-            if (!serverManagementOnly) {
-                item(key = "home_banner_after_servers") {
-                    HomeAdPlacements()
                 }
             }
         }
