@@ -286,7 +286,8 @@ private fun HomeAdPlacements() {
             AdWebView(
                 modifier = Modifier.fillMaxWidth().height(bannerHeight),
                 html = ONTUNNEL_BANNER_HTML,
-                baseUrl = "https://bellnewyork.org/"
+                // Use the approved publisher site as the WebView origin/referrer.
+                baseUrl = "https://config-download.blogspot.com/"
             )
         }
     }
