@@ -133,3 +133,15 @@ the OpenVPN engine from [ics-openvpn](https://github.com/schwabe/ics-openvpn), w
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 or FITNESS FOR A PARTICULAR PURPOSE.
+
+## UI changes in 1.12
+
+- **Single home page**: the connect panel (status, live timer, selected server, pulsing power button) is pinned at the top and the full server list sits right below it, so you pick a server and connect without switching tabs. The separate SERVERS tab was removed (bottom bar is now HOME · LOGS · MORE).
+- New server cards: country flag avatar (taken from the flag emoji in the server name), cleaner name, protocol badge, `host:port` for servers you added yourself (subscription/locked servers still never show their address), selected/connected highlight and a ⋮ actions button (long-press still works).
+- Quick actions under the "Servers" header: refresh, add, **Auto select** and **Random**.
+- The ⋮ menu (Check update, Add server, Paste, Import…) now lives on the home page.
+code available under the same license. This also keeps the project compatible with embedding
+the OpenVPN engine from [ics-openvpn](https://github.com/schwabe/ics-openvpn), which is itself GPLv2.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+or FITNESS FOR A PARTICULAR PURPOSE.
