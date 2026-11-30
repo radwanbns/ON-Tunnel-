@@ -1169,7 +1169,8 @@ internal fun ONTunnelApp(
                 )
             }
 
-            if (showTelegram) {
+            // Show the launch advertisement first; show the Telegram invitation only after it is dismissed.
+            if (showTelegram && (!internetAvailable || !showNativeLaunchAd)) {
                 AlertDialog(
                     onDismissRequest = { showTelegram = false },
                     containerColor = SurfaceC,
