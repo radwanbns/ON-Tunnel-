@@ -2401,7 +2401,7 @@ private fun HomeServersScreen(
                         Spacer(Modifier.height(8.dp))
                         ErrorCard("App signature does not match the official build – connection disabled for your safety.", {})
                     }
-                    if (error != null && !error.contains("Failed connect to internet", ignoreCase = true)) {
+                    if (error != null && !error.contains("Failed connect to internet", ignoreCase = true) && !error.contains("Internet connectivity probe failed", ignoreCase = true)) {
                         Spacer(Modifier.height(8.dp))
                         ErrorCard(error, onDismissError)
                     }
@@ -2437,7 +2437,7 @@ private fun HomeServersScreen(
                 item(key = "server_status_messages") {
                     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         if (tampered) ErrorCard("App signature does not match the official build – connection disabled for your safety.", {})
-                        if (error != null && !error.contains("Failed connect to internet", ignoreCase = true)) {
+                        if (error != null && !error.contains("Failed connect to internet", ignoreCase = true) && !error.contains("Internet connectivity probe failed", ignoreCase = true)) {
                             ErrorCard(error, onDismissError)
                         }
                     }
