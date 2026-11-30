@@ -1663,7 +1663,7 @@ private fun SheetRow(icon: ImageVector, title: String, subtitle: String, onClick
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(44.dp).clip(CircleShape).background(Accent.copy(alpha = 0.14f)),
+            Modifier.size(32.dp).clip(CircleShape).background(Accent.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) { Icon(icon, null, tint = Accent, modifier = Modifier.size(22.dp)) }
         Spacer(Modifier.width(14.dp))
@@ -2402,42 +2402,6 @@ private fun HomeServersScreen(
                     }
                 }
             }
-            // 3 — list header: search, actions, chips
-            item(key = "list_header") {
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Servers", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            Modifier.clip(RoundedCornerShape(10.dp)).background(SurfaceHigh)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text("${visible.size}", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = ::testAll, enabled = !testing && status == VpnStatus.Disconnected) {
-                            if (testing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else Icon(Icons.Default.Speed, "Test latency", tint = TextMain)
-                        }
-                        IconButton(onClick = onRefresh, enabled = !isUpdating) {
-                            if (isUpdating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else Icon(Icons.Default.Refresh, "Update servers", tint = TextMain)
-                        }
-                        IconButton(onClick = onAdd) { Icon(Icons.Default.Add, "Add server", tint = TextMain) }
-                    }
-                    SearchPill(query, { query = it }, Modifier.fillMaxWidth())
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ActionChip(Icons.Default.AutoAwesome, "Auto", onClick = onAuto)
-                        ActionChip(Icons.Default.Shuffle, "Random", onClick = onRandom)
-                        if (pings.isNotEmpty()) {
-                            ActionChip(Icons.Default.Sort, "Fastest first", active = sortByPing) { sortByPing = !sortByPing }
-                        }
-                    }
-                }
-            }
             // 4+ — servers
             if (visible.isEmpty()) {
                 item(key = "empty_servers") {
@@ -2527,7 +2491,7 @@ private fun ServerCard(
                     else Brush.horizontalGradient(listOf(SurfaceC, SurfaceC))
                 )
                 .border(BorderStroke(if (selected) 1.5.dp else 0.8.dp, ring), shape)
-                .padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = 9.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -2535,27 +2499,28 @@ private fun ServerCard(
                     .background((if (connected) GreenOk else Accent).copy(alpha = 0.13f)),
                 contentAlignment = Alignment.Center
             ) {
-                if (flagAndTitle.first.isNotEmpty()) {
-                    Text(flagAndTitle.first, fontSize = 22.sp)
-                } else {
-                    Icon(
-                        Icons.Default.Public, null,
-                        tint = if (connected) GreenOk else Accent,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                Icon(
+                    when {
+                        entry.isSsh -> Icons.Default.VpnKey
+                        entry.isOpenVpn -> Icons.Default.Shield
+                        else -> Icons.Default.Public
+                    },
+                    contentDescription = "Server type",
+                    tint = if (connected) GreenOk else Accent,
+                    modifier = Modifier.size(18.dp)
+                )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     flagAndTitle.second,
                     color = TextMain,
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BadgeChip(badge)
                     if (endpoint != null) {
@@ -2586,19 +2551,14 @@ private fun ServerCard(
                     )
                 }
             }
-            if (entry.locked) {
-                Icon(
-                    Icons.Default.Lock, "Locked server",
-                    tint = TextMuted, modifier = Modifier.padding(horizontal = 4.dp).size(15.dp)
-                )
-            }
+            // GitHub subscription servers are read-only; selection is shown only by the check mark.
             if (selected) {
                 Box(
                     Modifier.padding(horizontal = 4.dp).size(22.dp).clip(CircleShape)
                         .background(if (connected) GreenOk else Accent),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Check, "Selected server", tint = OnHero, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Check, "Selected server", tint = OnHero, modifier = Modifier.size(12.dp))
                 }
             }
             if (!entry.subscription) {
