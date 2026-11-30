@@ -2545,9 +2545,9 @@ private fun ServerCard(
                     Text(
                         when {
                             connecting -> "Testing"
-                            connected -> "Working"
+                            connected -> "Connected"
                             failed || ping == -1 -> "Failed"
-                            ping != null && ping > 0 -> "Working"
+                            ping != null && ping > 0 -> "Connected"
                             else -> "Failed"
                         },
                         color = when {
