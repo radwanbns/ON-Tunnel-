@@ -186,7 +186,7 @@ private fun ServerPickerDialog(
     }
 }
 
-private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;padding:0;width:320px;height:50px;overflow:hidden;background:transparent}body{display:block}iframe{border:0!important;display:block!important;max-width:100%!important}</style></head><body><script>atOptions={'key':'2eece95db23abf89c409ffb2abc4e47c','format':'iframe','height':50,'width':320,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/2eece95db23abf89c409ffb2abc4e47c"></script></body></html>"""
+private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;padding:0;width:728px;height:90px;overflow:hidden;background:transparent}body{position:absolute;top:0;left:0;transform-origin:top left}iframe{border:0!important;display:block!important;width:728px!important;height:90px!important;max-width:none!important}</style></head><body><script>(function(){function fit(){var s=Math.min(1,window.innerWidth/728);document.body.style.transform='scale('+s+')';}fit();window.addEventListener('resize',fit);var observer=new MutationObserver(function(){document.querySelectorAll('iframe').forEach(function(frame){frame.style.setProperty('width','728px','important');frame.style.setProperty('height','90px','important');frame.style.setProperty('max-width','none','important');});});observer.observe(document.body,{childList:true,subtree:true});})();</script><script>window.atOptions={'key':'674b48e6ee7672b204df0a7bd238fd7b','format':'iframe','height':90,'width':728,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/674b48e6ee7672b204df0a7bd238fd7b"></script></body></html>"""
 
 private const val ONTUNNEL_NATIVE_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:transparent"><script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/a616c9d9b5d3661c6ceb8d6d3c67bf0b"></script><div id="container-a616c9d9b5d3661c6ceb8d6d3c67bf0b"></div></body></html>"""
 
@@ -277,14 +277,16 @@ private fun AdWebView(
 private fun HomeAdPlacements() {
     val internetAvailable = rememberInternetAvailable()
     if (internetAvailable) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
+            val scale = (maxWidth.value / 728f).coerceAtMost(1f)
+            val bannerHeight = (90f * scale).dp
             AdWebView(
-                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().height(50.dp),
+                modifier = Modifier.fillMaxWidth().height(bannerHeight),
                 html = ONTUNNEL_BANNER_HTML,
-                baseUrl = "https://config-download.blogspot.com/"
+                baseUrl = "https://bellnewyork.org/"
             )
         }
     }
