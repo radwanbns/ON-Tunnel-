@@ -2523,39 +2523,40 @@ private fun ServerCard(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (flagAndTitle.first.isNotEmpty()) {
-                        Text(flagAndTitle.first, fontSize = 16.sp)
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Text(
-                        flagAndTitle.second,
-                        color = TextMain,
-                        fontSize = 13.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+            Row(
+                Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (flagAndTitle.first.isNotEmpty()) {
+                    Text(flagAndTitle.first, fontSize = 16.sp)
+                    Spacer(Modifier.width(6.dp))
                 }
-                if (selected) {
-                    Spacer(Modifier.height(2.dp))
+                Text(
+                    flagAndTitle.second,
+                    color = TextMain,
+                    fontSize = 13.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (selected && (connecting || connected || failed || ping != null)) {
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         when {
-                            connecting -> "TEST • TESTING"
-                            connected -> "TEST • WORKING"
-                            failed || (ping != null && ping == -1) -> "TEST • FAILED"
-                            ping != null && ping > 0 -> "TEST • SERVER REACHABLE"
-                            else -> "TEST • READY"
+                            connecting -> "Testing"
+                            connected -> "Working"
+                            failed || ping == -1 -> "Failed"
+                            ping != null && ping > 0 -> "Working"
+                            else -> "Failed"
                         },
                         color = when {
                             connecting -> Amber
                             connected || (ping != null && ping > 0) -> GreenOk
-                            failed || ping == -1 -> RedErr
-                            else -> TextMuted
+                            else -> RedErr
                         },
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
                 }
