@@ -2070,7 +2070,7 @@ private fun statusColor(status: VpnStatus): Color {
     return c
 }
 
-/** Extended connect button (bottom-right). */
+/** Compact circular connect control, inspired by v2rayNG. */
 @Composable
 private fun ConnectFab(status: VpnStatus, busyLocked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val target = when (status) {
@@ -2079,32 +2079,22 @@ private fun ConnectFab(status: VpnStatus, busyLocked: Boolean, onClick: () -> Un
         else -> Amber
     }
     val color by animateColorAsState(target, label = "fab")
-    val text = when (status) {
-        VpnStatus.Connected -> "Disconnect"
-        VpnStatus.Connecting -> "Connecting"
-        VpnStatus.Disconnecting -> "Stopping"
-        VpnStatus.Disconnected -> "Connect"
-    }
-    Row(
-        modifier
-            .height(56.dp)
-            .shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = color, spotColor = color)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.horizontalGradient(listOf(color, color.copy(alpha = 0.78f))))
-            .clickable(enabled = !busyLocked, onClick = onClick)
-            .padding(horizontal = 22.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Box(
+        modifier.size(62.dp)
+            .shadow(12.dp, CircleShape, ambientColor = color, spotColor = color)
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.78f))))
+            .clickable(enabled = !busyLocked, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
         when (status) {
             VpnStatus.Connecting, VpnStatus.Disconnecting ->
-                CircularProgressIndicator(Modifier.size(22.dp), color = OnHero, strokeWidth = 2.5.dp)
+                CircularProgressIndicator(Modifier.size(26.dp), color = OnHero, strokeWidth = 2.5.dp)
             VpnStatus.Connected ->
-                Icon(Icons.Default.Stop, null, tint = OnHero, modifier = Modifier.size(26.dp))
+                Icon(Icons.Default.Stop, "Disconnect", tint = OnHero, modifier = Modifier.size(30.dp))
             else ->
-                Icon(Icons.Default.PlayArrow, null, tint = OnHero, modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.PlayArrow, "Connect", tint = OnHero, modifier = Modifier.size(34.dp))
         }
-        Spacer(Modifier.width(10.dp))
-        Text(text, color = OnHero, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
