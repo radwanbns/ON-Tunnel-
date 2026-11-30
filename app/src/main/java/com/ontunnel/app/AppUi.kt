@@ -809,7 +809,6 @@ internal fun ONTunnelApp(
                                         }
                                     }
                                 },
-                                actions = {},
                                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                                     containerColor = Color.Transparent,
                                     titleContentColor = TextMain,
