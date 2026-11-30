@@ -2516,9 +2516,11 @@ private fun HomeServersScreen(
                     }
                 }
             }
-            // Ad placements are shown only on the main Home screen.
-            item(key = "home_ads") {
-                HomeAdPlacements()
+            // Keep ad placements off the server-management-only screen.
+            if (!serverManagementOnly) {
+                item(key = "home_ads") {
+                    HomeAdPlacements()
+                }
             }
             // 1 — live stats
             item(key = "stats") {
