@@ -60,7 +60,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.ontunnel.app.ovpn.OvpnConfigTools
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -667,7 +677,11 @@ internal fun ONTunnelApp(
                         topBar = {
                             CenterAlignedTopAppBar(
                                 title = {
-                                    Text("ON Tunnel", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.Shield, null, tint = Accent, modifier = Modifier.size(22.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("ON Tunnel", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                                    }
                                 },
                                 navigationIcon = {
                                     if (currentTab == "HOME") Box {
@@ -1769,19 +1783,34 @@ private fun HomeConfigLogsBottomBar(
                 selected = selectedTab == "HOME",
                 onClick = onHome,
             icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-            label = { Text("HOME") }
+            label = { Text("Home") },
+            colors = NavigationBarItemDefaults.colors(
+                indicatorColor = Accent.copy(alpha = 0.18f),
+                selectedIconColor = Accent, selectedTextColor = Accent,
+                unselectedIconColor = TextMuted, unselectedTextColor = TextMuted
+            )
         )
         NavigationBarItem(
             selected = selectedTab == "LOGS",
             onClick = onLogs,
             icon = { Icon(Icons.Default.ReceiptLong, contentDescription = "Logs") },
-            label = { Text("LOGS") }
+            label = { Text("Logs") },
+            colors = NavigationBarItemDefaults.colors(
+                indicatorColor = Accent.copy(alpha = 0.18f),
+                selectedIconColor = Accent, selectedTextColor = Accent,
+                unselectedIconColor = TextMuted, unselectedTextColor = TextMuted
+            )
         )
         NavigationBarItem(
             selected = selectedTab == "MORE",
             onClick = onMore,
             icon = { Icon(Icons.Default.MoreHoriz, contentDescription = "More") },
-            label = { Text("MORE") }
+            label = { Text("More") },
+            colors = NavigationBarItemDefaults.colors(
+                indicatorColor = Accent.copy(alpha = 0.18f),
+                selectedIconColor = Accent, selectedTextColor = Accent,
+                unselectedIconColor = TextMuted, unselectedTextColor = TextMuted
+            )
         )
         }
     }
@@ -1919,7 +1948,7 @@ private fun statusColor(status: VpnStatus): Color {
     return c
 }
 
-/** One slim line: dot + status + timer / detail + selected server. */
+/** Status card: dot + status + timer / detail + selected server. */
 @Composable
 private fun StatusStrip(status: VpnStatus, detail: String?, serverName: String?, elapsed: Long) {
     val color = statusColor(status)
@@ -1929,32 +1958,36 @@ private fun StatusStrip(status: VpnStatus, detail: String?, serverName: String?,
         VpnStatus.Disconnecting -> "Disconnecting…"
         VpnStatus.Disconnected -> "Not connected"
     }
+    val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.16f), SurfaceC)))
+            .border(1.dp, color.copy(alpha = 0.30f), shape)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(color))
-        Spacer(Modifier.width(8.dp))
-        Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        val extra = when {
-            status == VpnStatus.Connected -> formatElapsed(elapsed)
-            !detail.isNullOrBlank() -> detail
-            else -> ""
+        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = color, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            val extra = when {
+                status == VpnStatus.Connected -> formatElapsed(elapsed)
+                !detail.isNullOrBlank() -> detail
+                else -> serverName ?: "Select a server"
+            }
+            Text(extra, color = TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (extra.isNotEmpty()) {
-            Text("  •  $extra", color = TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Spacer(Modifier.weight(1f))
-        if (serverName != null) {
+        if (serverName != null && status == VpnStatus.Connected) {
             Text(
-                serverName, color = TextMuted, fontSize = 12.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp)
+                serverName, color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp)
             )
         }
     }
 }
 
-/** Small round connect button (bottom-right, like NetMod's play button). */
+/** Extended connect button (bottom-right). */
 @Composable
 private fun ConnectFab(status: VpnStatus, busyLocked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val target = when (status) {
@@ -1963,23 +1996,110 @@ private fun ConnectFab(status: VpnStatus, busyLocked: Boolean, onClick: () -> Un
         else -> Amber
     }
     val color by animateColorAsState(target, label = "fab")
-    Box(
+    val text = when (status) {
+        VpnStatus.Connected -> "Disconnect"
+        VpnStatus.Connecting -> "Connecting"
+        VpnStatus.Disconnecting -> "Stopping"
+        VpnStatus.Disconnected -> "Connect"
+    }
+    Row(
         modifier
-            .size(58.dp)
-            .shadow(10.dp, CircleShape, ambientColor = color, spotColor = color)
-            .clip(CircleShape)
-            .background(color)
-            .clickable(enabled = !busyLocked, onClick = onClick),
-        contentAlignment = Alignment.Center
+            .height(56.dp)
+            .shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = color, spotColor = color)
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.horizontalGradient(listOf(color, color.copy(alpha = 0.78f))))
+            .clickable(enabled = !busyLocked, onClick = onClick)
+            .padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         when (status) {
             VpnStatus.Connecting, VpnStatus.Disconnecting ->
-                CircularProgressIndicator(Modifier.size(28.dp), color = OnHero, strokeWidth = 3.dp)
+                CircularProgressIndicator(Modifier.size(22.dp), color = OnHero, strokeWidth = 2.5.dp)
             VpnStatus.Connected ->
-                Icon(Icons.Default.Stop, "Disconnect", tint = OnHero, modifier = Modifier.size(30.dp))
+                Icon(Icons.Default.Stop, null, tint = OnHero, modifier = Modifier.size(26.dp))
             else ->
-                Icon(Icons.Default.PlayArrow, "Connect", tint = OnHero, modifier = Modifier.size(32.dp))
+                Icon(Icons.Default.PlayArrow, null, tint = OnHero, modifier = Modifier.size(28.dp))
         }
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = OnHero, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun ActionChip(icon: ImageVector, text: String, active: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(20.dp))
+            .background(if (active) Accent.copy(alpha = 0.22f) else SurfaceHigh)
+            .border(1.dp, if (active) Accent else Color.Transparent, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = Accent, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun SearchPill(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    BasicTextField(
+        value = query,
+        onValueChange = onChange,
+        singleLine = true,
+        textStyle = TextStyle(color = TextMain, fontSize = 14.sp),
+        cursorBrush = SolidColor(Accent),
+        modifier = modifier,
+        decorationBox = { inner ->
+            Row(
+                Modifier.fillMaxWidth().height(42.dp)
+                    .clip(RoundedCornerShape(21.dp))
+                    .background(SurfaceC)
+                    .border(1.dp, TextMuted.copy(alpha = 0.14f), RoundedCornerShape(21.dp))
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Search, null, tint = TextMuted, modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) Text("Search servers", color = TextMuted, fontSize = 14.sp)
+                    inner()
+                }
+                if (query.isNotEmpty()) {
+                    Icon(
+                        Icons.Default.Close, "Clear", tint = TextMuted,
+                        modifier = Modifier.size(18.dp).clip(CircleShape).clickable { onChange("") }
+                    )
+                }
+            }
+        }
+    )
+}
+
+/** host/port of a server for latency tests only; never displayed for locked servers. */
+private fun hostPortFor(entry: ServerEntry): Pair<String, Int>? {
+    if (entry.isSsh || entry.isOpenVpn) return null
+    return try {
+        val ob = JSONObject(entry.config).getJSONArray("outbounds").getJSONObject(0)
+        val st = ob.optJSONObject("settings")
+        val node = st?.optJSONArray("vnext")?.optJSONObject(0)
+            ?: st?.optJSONArray("servers")?.optJSONObject(0)
+        val addr = node?.optString("address").orEmpty()
+        val port = node?.optInt("port") ?: 0
+        if (node == null || addr.isBlank() || port <= 0) null else addr to port
+    } catch (_: Exception) {
+        null
+    }
+}
+
+/** TCP connect time in ms, or null on failure / timeout. */
+private suspend fun tcpPing(host: String, port: Int): Int? = withContext(Dispatchers.IO) {
+    try {
+        val t0 = System.nanoTime()
+        java.net.Socket().use { it.connect(java.net.InetSocketAddress(host, port), 3000) }
+        ((System.nanoTime() - t0) / 1_000_000L).toInt().coerceAtLeast(1)
+    } catch (_: Exception) {
+        null
     }
 }
 
@@ -2009,6 +2129,45 @@ private fun HomeServersScreen(
     onAdd: () -> Unit
 ) {
     val elapsed = rememberElapsed(status)
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var sortByPing by remember { mutableStateOf(false) }
+    var testing by remember { mutableStateOf(false) }
+    // ms; -1 = timeout / unreachable; -2 = not testable
+    val pings = remember { mutableStateMapOf<String, Int>() }
+
+    fun testAll() {
+        if (testing || servers.isEmpty()) return
+        val snapshot = servers
+        scope.launch {
+            testing = true
+            val gate = Semaphore(8)
+            coroutineScope {
+                snapshot.map { e ->
+                    async {
+                        val hp = hostPortFor(e)
+                        if (hp == null) {
+                            pings[e.id] = -2
+                        } else {
+                            gate.withPermit { pings[e.id] = tcpPing(hp.first, hp.second) ?: -1 }
+                        }
+                        Unit
+                    }
+                }.awaitAll()
+            }
+            testing = false
+            sortByPing = true
+        }
+    }
+
+    val visible = remember(servers, query, sortByPing, pings.toMap()) {
+        val filtered = if (query.isBlank()) servers
+        else servers.filter { it.name.contains(query.trim(), ignoreCase = true) }
+        if (sortByPing && pings.isNotEmpty())
+            filtered.sortedBy { e -> pings[e.id]?.takeIf { it > 0 } ?: Int.MAX_VALUE }
+        else filtered
+    }
+
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {
             StatusStrip(status, detail, selected?.name, elapsed)
@@ -2024,39 +2183,45 @@ private fun HomeServersScreen(
                 }
             }
 
-            // Compact header: title + count + quick actions on one row
+            // Search + quick icons
             Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Servers", color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    Modifier.clip(RoundedCornerShape(10.dp)).background(SurfaceHigh)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text("${servers.size}", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                SearchPill(query, { query = it }, Modifier.weight(1f))
+                IconButton(onClick = ::testAll, enabled = !testing && status == VpnStatus.Disconnected) {
+                    if (testing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Default.Speed, "Test latency", tint = TextMain)
                 }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = onAuto) { Icon(Icons.Default.AutoAwesome, "Auto select", tint = TextMain) }
-                IconButton(onClick = onRandom) { Icon(Icons.Default.Shuffle, "Random", tint = TextMain) }
                 IconButton(onClick = onRefresh, enabled = !isUpdating) {
                     if (isUpdating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else Icon(Icons.Default.Refresh, "Update servers", tint = TextMain)
                 }
                 IconButton(onClick = onAdd) { Icon(Icons.Default.Add, "Add server", tint = TextMain) }
             }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("${visible.size} servers", color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                ActionChip(Icons.Default.AutoAwesome, "Auto", onClick = onAuto)
+                ActionChip(Icons.Default.Shuffle, "Random", onClick = onRandom)
+                if (pings.isNotEmpty()) {
+                    ActionChip(Icons.Default.Sort, "Fastest first", active = sortByPing) { sortByPing = !sortByPing }
+                }
+            }
 
-            // Server list: takes the whole remaining screen, top to bottom
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (!selected?.noteHtml.isNullOrBlank()) {
                     item(key = "selected_server_note") { HtmlServerNote(selected!!.noteHtml) }
                 }
-                if (servers.isEmpty()) {
+                if (visible.isEmpty()) {
                     item(key = "empty_servers") {
                         Column(
                             Modifier.fillMaxWidth().padding(top = 60.dp),
@@ -2064,20 +2229,25 @@ private fun HomeServersScreen(
                         ) {
                             Icon(Icons.Default.CloudOff, null, tint = TextMuted, modifier = Modifier.size(72.dp))
                             Spacer(Modifier.height(10.dp))
-                            Text("Empty config", color = TextMuted, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                            Text(
+                                if (servers.isEmpty()) "Empty config" else "No results",
+                                color = TextMuted, fontWeight = FontWeight.Bold, fontSize = 20.sp
+                            )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "Tap + to add a server or refresh to update your list.",
+                                if (servers.isEmpty()) "Tap + to add a server or refresh to update your list."
+                                else "Try a different search.",
                                 color = TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center
                             )
                         }
                     }
                 } else {
-                    items(servers, key = { it.id }) { entry ->
+                    items(visible, key = { it.id }) { entry ->
                         ServerCard(
                             entry = entry,
                             selected = entry.id == selectedId,
                             connected = status == VpnStatus.Connected && entry.id == selectedId,
+                            ping = pings[entry.id],
                             onSelect = { onSelectServer(entry) },
                             onEdit = { onEdit(entry) },
                             onShareUri = { locked -> onShareUri(entry, locked) },
@@ -2106,6 +2276,7 @@ private fun ServerCard(
     entry: ServerEntry,
     selected: Boolean,
     connected: Boolean,
+    ping: Int? = null,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
     onShareUri: (Boolean) -> Unit,
@@ -2134,7 +2305,10 @@ private fun ServerCard(
         Row(
             Modifier.fillMaxWidth()
                 .clip(shape)
-                .background(if (selected) SurfaceHigh else SurfaceC)
+                .background(
+                    if (selected) Brush.horizontalGradient(listOf(Accent.copy(alpha = 0.20f), SurfaceHigh))
+                    else Brush.horizontalGradient(listOf(SurfaceC, SurfaceC))
+                )
                 .border(BorderStroke(if (selected) 1.5.dp else 0.8.dp, ring), shape)
                 .padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -2175,6 +2349,24 @@ private fun ServerCard(
                             maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+            }
+            if (ping != null && ping != -2) {
+                val pc = when {
+                    ping < 0 -> RedErr
+                    ping < 150 -> GreenOk
+                    ping < 400 -> Amber
+                    else -> RedErr
+                }
+                Box(
+                    Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(10.dp))
+                        .background(pc.copy(alpha = 0.15f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        if (ping < 0) "Timeout" else "$ping ms",
+                        color = pc, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1
+                    )
                 }
             }
             if (entry.locked) {
