@@ -2442,6 +2442,7 @@ private fun HomeServersScreen(
                         selected = entry.id == selectedId,
                         connected = status == VpnStatus.Connected && entry.id == selectedId,
                         connecting = status == VpnStatus.Connecting && entry.id == selectedId,
+                        testing = testing && pings[entry.id] == null,
                         failed = status == VpnStatus.Disconnected && entry.id == selectedId && !error.isNullOrBlank(),
                         ping = pings[entry.id],
                         onSelect = { onSelectServer(entry) },
@@ -2473,6 +2474,7 @@ private fun ServerCard(
     selected: Boolean,
     connected: Boolean,
     connecting: Boolean = false,
+    testing: Boolean = false,
     failed: Boolean = false,
     ping: Int? = null,
     onSelect: () -> Unit,
@@ -2543,18 +2545,18 @@ private fun ServerCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (selected && (connecting || connected || failed || ping != null)) {
+                if (testing || (selected && (connecting || connected || failed || ping != null))) {
                     Spacer(Modifier.width(8.dp))
                     Text(
                         when {
-                            connecting -> "Testing"
+                            testing || connecting -> "Testing"
                             connected -> "Connected"
                             failed || ping == -1 -> "Failed"
                             ping != null && ping > 0 -> "Connected"
                             else -> "Failed"
                         },
                         color = when {
-                            connecting -> Amber
+                            testing || connecting -> Amber
                             connected || (ping != null && ping > 0) -> GreenOk
                             else -> RedErr
                         },
