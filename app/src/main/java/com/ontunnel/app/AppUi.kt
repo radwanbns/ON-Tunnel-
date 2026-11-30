@@ -1894,34 +1894,7 @@ private fun endpointFor(entry: ServerEntry): String? {
 }
 
 @Composable
-private fun ConnectPanel(
-    status: VpnStatus,
-    detail: String?,
-    serverName: String?,
-    busyLocked: Boolean,
-    onClick: () -> Unit
-) {
-    val active = status == VpnStatus.Connected || status == VpnStatus.Connecting
-    val target = when (status) {
-        VpnStatus.Connected -> GreenOk
-        VpnStatus.Disconnected -> Accent
-        else -> Amber
-    }
-    val color by animateColorAsState(target, label = "panelColor")
-    val label = when (status) {
-        VpnStatus.Connected -> "Connected"
-        VpnStatus.Connecting -> "Connecting…"
-        VpnStatus.Disconnecting -> "Disconnecting…"
-        VpnStatus.Disconnected -> "Not connected"
-    }
-
-    val infinite = rememberInfiniteTransition(label = "pulse")
-    val pulse by infinite.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
-        label = "pulseValue"
-    )
-
+private fun rememberElapsed(status: VpnStatus): Long {
     var elapsed by remember { mutableStateOf(0L) }
     LaunchedEffect(status) {
         elapsed = 0L
@@ -1932,101 +1905,81 @@ private fun ConnectPanel(
             }
         }
     }
+    return elapsed
+}
 
-    val shape = RoundedCornerShape(28.dp)
+@Composable
+private fun statusColor(status: VpnStatus): Color {
+    val target = when (status) {
+        VpnStatus.Connected -> GreenOk
+        VpnStatus.Disconnected -> TextMuted
+        else -> Amber
+    }
+    val c by animateColorAsState(target, label = "statusColor")
+    return c
+}
+
+/** One slim line: dot + status + timer / detail + selected server. */
+@Composable
+private fun StatusStrip(status: VpnStatus, detail: String?, serverName: String?, elapsed: Long) {
+    val color = statusColor(status)
+    val label = when (status) {
+        VpnStatus.Connected -> "Connected"
+        VpnStatus.Connecting -> "Connecting…"
+        VpnStatus.Disconnecting -> "Disconnecting…"
+        VpnStatus.Disconnected -> "Not connected"
+    }
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(color.copy(alpha = 0.24f), SurfaceC)))
-            .border(1.dp, color.copy(alpha = 0.35f), shape)
-            .padding(start = 20.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, color = color, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(2.dp))
-            val sub = when {
-                status == VpnStatus.Connected -> formatElapsed(elapsed)
-                !detail.isNullOrBlank() -> detail
-                status == VpnStatus.Disconnected -> "Tap the button to connect"
-                else -> ""
-            }
-            if (sub.isNotEmpty()) {
-                Text(
-                    sub,
-                    color = if (status == VpnStatus.Connected) TextMain else TextMuted,
-                    fontSize = if (status == VpnStatus.Connected) 20.sp else 13.sp,
-                    fontWeight = if (status == VpnStatus.Connected) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                Modifier.clip(RoundedCornerShape(20.dp)).background(Bg.copy(alpha = 0.45f))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Public, null, tint = color, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(7.dp))
-                Text(
-                    serverName ?: "No server selected",
-                    color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 170.dp)
-                )
-            }
+        Box(Modifier.size(9.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        val extra = when {
+            status == VpnStatus.Connected -> formatElapsed(elapsed)
+            !detail.isNullOrBlank() -> detail
+            else -> ""
         }
-        Box(Modifier.size(124.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val maxR = size.minDimension / 2f
-                drawCircle(color.copy(alpha = 0.10f), radius = maxR * 0.92f)
-                drawCircle(color.copy(alpha = 0.16f), radius = maxR * 0.72f)
-                if (active) {
-                    for (i in 0..1) {
-                        val f = (pulse + i * 0.5f) % 1f
-                        drawCircle(
-                            color.copy(alpha = (1f - f) * 0.4f),
-                            radius = maxR * (0.62f + 0.38f * f),
-                            style = Stroke(width = 2.dp.toPx())
-                        )
-                    }
-                }
-            }
-            Box(
-                Modifier.size(84.dp)
-                    .shadow(14.dp, CircleShape, ambientColor = color, spotColor = color)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.72f))))
-                    .clickable(enabled = !busyLocked, onClick = onClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.PowerSettingsNew, contentDescription = "Connect",
-                    tint = OnHero, modifier = Modifier.size(40.dp)
-                )
-            }
-            if (status == VpnStatus.Connecting || status == VpnStatus.Disconnecting) {
-                CircularProgressIndicator(Modifier.size(98.dp), color = color, strokeWidth = 3.dp)
-            }
+        if (extra.isNotEmpty()) {
+            Text("  •  $extra", color = TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.weight(1f))
+        if (serverName != null) {
+            Text(
+                serverName, color = TextMuted, fontSize = 12.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp)
+            )
         }
     }
 }
 
+/** Small round connect button (bottom-right, like NetMod's play button). */
 @Composable
-private fun ActionChip(icon: ImageVector, text: String, onClick: () -> Unit) {
-    Row(
-        Modifier.clip(RoundedCornerShape(20.dp))
-            .background(SurfaceHigh)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun ConnectFab(status: VpnStatus, busyLocked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val target = when (status) {
+        VpnStatus.Connected -> RedErr
+        VpnStatus.Disconnected -> Accent
+        else -> Amber
+    }
+    val color by animateColorAsState(target, label = "fab")
+    Box(
+        modifier
+            .size(58.dp)
+            .shadow(10.dp, CircleShape, ambientColor = color, spotColor = color)
+            .clip(CircleShape)
+            .background(color)
+            .clickable(enabled = !busyLocked, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(icon, null, tint = Accent, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(text, color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        when (status) {
+            VpnStatus.Connecting, VpnStatus.Disconnecting ->
+                CircularProgressIndicator(Modifier.size(28.dp), color = OnHero, strokeWidth = 3.dp)
+            VpnStatus.Connected ->
+                Icon(Icons.Default.Stop, "Disconnect", tint = OnHero, modifier = Modifier.size(30.dp))
+            else ->
+                Icon(Icons.Default.PlayArrow, "Connect", tint = OnHero, modifier = Modifier.size(32.dp))
+        }
     }
 }
 
@@ -2055,102 +2008,95 @@ private fun HomeServersScreen(
     onRefresh: () -> Unit,
     onAdd: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(padding)) {
-        ConnectPanel(
-            status = status,
-            detail = detail,
-            serverName = selected?.name,
-            busyLocked = status == VpnStatus.Disconnecting,
-            onClick = onToggleConnect
-        )
+    val elapsed = rememberElapsed(status)
+    Box(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize()) {
+            StatusStrip(status, detail, selected?.name, elapsed)
 
-        if (tampered) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                ErrorCard("App signature does not match the official build – connection disabled for your safety.", {})
-            }
-        }
-        if (error != null) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                ErrorCard(error, onDismissError)
-            }
-        }
-
-        // Section header
-        Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Servers", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(8.dp))
-            Box(
-                Modifier.clip(RoundedCornerShape(10.dp)).background(SurfaceHigh)
-                    .padding(horizontal = 9.dp, vertical = 3.dp)
-            ) {
-                Text("${servers.size}", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onRefresh, enabled = !isUpdating) {
-                if (isUpdating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Refresh, "Update servers", tint = TextMain)
-            }
-            IconButton(onClick = onAdd) {
-                Icon(Icons.Default.Add, "Add server", tint = TextMain)
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ActionChip(Icons.Default.AutoAwesome, "Auto select", onAuto)
-            ActionChip(Icons.Default.Shuffle, "Random", onRandom)
-        }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            if (!selected?.noteHtml.isNullOrBlank()) {
-                item(key = "selected_server_note") {
-                    HtmlServerNote(selected!!.noteHtml)
+            if (tampered) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    ErrorCard("App signature does not match the official build – connection disabled for your safety.", {})
                 }
             }
-            if (servers.isEmpty()) {
-                item(key = "empty_servers") {
-                    Column(
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(SurfaceC)
-                            .padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(Icons.Default.Dns, null, tint = Accent, modifier = Modifier.size(38.dp))
-                        Spacer(Modifier.height(10.dp))
-                        Text("No servers yet", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Tap + to add a server or refresh to update your list.",
-                            color = TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center
+            if (error != null) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    ErrorCard(error, onDismissError)
+                }
+            }
+
+            // Compact header: title + count + quick actions on one row
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Servers", color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier.clip(RoundedCornerShape(10.dp)).background(SurfaceHigh)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text("${servers.size}", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onAuto) { Icon(Icons.Default.AutoAwesome, "Auto select", tint = TextMain) }
+                IconButton(onClick = onRandom) { Icon(Icons.Default.Shuffle, "Random", tint = TextMain) }
+                IconButton(onClick = onRefresh, enabled = !isUpdating) {
+                    if (isUpdating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Default.Refresh, "Update servers", tint = TextMain)
+                }
+                IconButton(onClick = onAdd) { Icon(Icons.Default.Add, "Add server", tint = TextMain) }
+            }
+
+            // Server list: takes the whole remaining screen, top to bottom
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (!selected?.noteHtml.isNullOrBlank()) {
+                    item(key = "selected_server_note") { HtmlServerNote(selected!!.noteHtml) }
+                }
+                if (servers.isEmpty()) {
+                    item(key = "empty_servers") {
+                        Column(
+                            Modifier.fillMaxWidth().padding(top = 60.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(Icons.Default.CloudOff, null, tint = TextMuted, modifier = Modifier.size(72.dp))
+                            Spacer(Modifier.height(10.dp))
+                            Text("Empty config", color = TextMuted, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "Tap + to add a server or refresh to update your list.",
+                                color = TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                } else {
+                    items(servers, key = { it.id }) { entry ->
+                        ServerCard(
+                            entry = entry,
+                            selected = entry.id == selectedId,
+                            connected = status == VpnStatus.Connected && entry.id == selectedId,
+                            onSelect = { onSelectServer(entry) },
+                            onEdit = { onEdit(entry) },
+                            onShareUri = { locked -> onShareUri(entry, locked) },
+                            onShareJson = { onShareJson(entry) },
+                            onExportCot = { onExportCot(entry) },
+                            onDuplicate = { onDuplicate(entry) },
+                            onDelete = { onDelete(entry) }
                         )
                     }
                 }
-            } else {
-                items(servers, key = { it.id }) { entry ->
-                    ServerCard(
-                        entry = entry,
-                        selected = entry.id == selectedId,
-                        connected = status == VpnStatus.Connected && entry.id == selectedId,
-                        onSelect = { onSelectServer(entry) },
-                        onEdit = { onEdit(entry) },
-                        onShareUri = { locked -> onShareUri(entry, locked) },
-                        onShareJson = { onShareJson(entry) },
-                        onExportCot = { onExportCot(entry) },
-                        onDuplicate = { onDuplicate(entry) },
-                        onDelete = { onDelete(entry) }
-                    )
-                }
             }
         }
+
+        ConnectFab(
+            status = status,
+            busyLocked = status == VpnStatus.Disconnecting,
+            onClick = onToggleConnect,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp)
+        )
     }
 }
 
