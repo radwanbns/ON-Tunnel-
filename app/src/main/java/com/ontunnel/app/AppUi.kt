@@ -2780,13 +2780,14 @@ private fun ServerCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (testing || (selected && (connecting || connected || failed || ping != null))) {
-                    Spacer(Modifier.width(8.dp))
+            // GitHub subscription servers are read-only; selection is shown only by the check mark.
+            if (testing || (selected && (connecting || connected || failed || ping != null))) {
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         when {
                             testing || connecting -> "Testing"
                             connected -> "Connected"
-                            failed || ping == -1 -> "Failed"
+                            failed || ping == -1 || (ping != null && ping < 0) -> "Failed"
                             ping != null && ping > 0 -> "Connected"
                             else -> "Failed"
                         },
@@ -2800,26 +2801,7 @@ private fun ServerCard(
                         maxLines = 1
                     )
                 }
-            }
-            if (ping != null && ping != -2) {
-                val pc = when {
-                    ping < 0 -> RedErr
-                    ping < 150 -> GreenOk
-                    ping < 400 -> Amber
-                    else -> RedErr
-                }
-                Box(
-                    Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(10.dp))
-                        .background(pc.copy(alpha = 0.15f))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        if (ping < 0) "Timeout" else "$ping ms",
-                        color = pc, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1
-                    )
-                }
-            }
-            // GitHub subscription servers are read-only; selection is shown only by the check mark.
+ 
             if (selected) {
                 Box(
                     Modifier.padding(horizontal = 4.dp).size(22.dp).clip(CircleShape)
