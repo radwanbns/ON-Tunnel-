@@ -62,8 +62,3 @@
 
 # Jetpack Compose & Kotlin coroutines ship their own consumer rules via the
 # AAR/JAR they're distributed in, so nothing extra is required here.
-
-# WebView / Adsterra banner – keep client callbacks used from JS bridges
--keepclassmembers class * extends android.webkit.WebViewClient { *; }
--keepclassmembers class * extends android.webkit.WebChromeClient { *; }
--keepclassmembers class android.webkit.** { *; }
