@@ -196,6 +196,7 @@ class MainActivity : ComponentActivity() {
                     // or its low-level EOF/Google error text on the Home screen.
                     val rawDetail = intent.getStringExtra(ONTunnelVpnService.EXTRA_ERROR).orEmpty()
                     val probeFailed =
+                        rawDetail.contains("Failed connect to internet", ignoreCase = true) ||
                         rawDetail.contains("generate_204", ignoreCase = true) ||
                         rawDetail.contains("google.com", ignoreCase = true) ||
                         rawDetail.contains("EOF", ignoreCase = true)
