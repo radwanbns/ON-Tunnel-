@@ -197,7 +197,14 @@ private fun hasValidatedInternet(context: Context): Boolean {
         ?: return false
     val network = manager.activeNetwork ?: return false
     val capabilities = manager.getNetworkCapabilities(network) ?: return false
-    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    // INTERNET alone is not enough on some OEMs (captive portal / no real route).
+    // VALIDATED means the system confirmed working connectivity.
+    val hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    return hasInternet && (validated ||
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
 }
 
 @Composable
@@ -222,6 +229,9 @@ private fun AdWebView(
     openClickedLinksExternally: Boolean = false
 ) {
     val context = LocalContext.current
+    // Key forces a fresh WebView when the HTML/URL changes and avoids stale recycled views
+    // inside LazyColumn (a common reason banners stay blank).
+    val loadKey = html ?: url ?: "empty"
     AndroidView(
         modifier = modifier,
         factory = {
@@ -230,30 +240,43 @@ private fun AdWebView(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
+                // Ads need a full browser-like environment.
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.loadsImagesAutomatically = true
                 settings.databaseEnabled = true
-                android.webkit.CookieManager.getInstance().setAcceptCookie(true)
-                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                settings.cacheMode = WebSettings.LOAD_DEFAULT
+                settings.mediaPlaybackRequiresUserGesture = false
+                settings.allowContentAccess = true
+                settings.allowFileAccess = false
+                // Ad networks frequently load mixed http/https assets from CDNs.
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                 settings.loadWithOverviewMode = true
                 settings.useWideViewPort = true
-                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                settings.javaScriptCanOpenWindowsAutomatically = false
+                settings.javaScriptCanOpenWindowsAutomatically = true
                 settings.setSupportMultipleWindows(false)
+                // Mobile Chrome UA improves fill rate vs the default WebView UA on some networks.
+                settings.userAgentString =
+                    "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 " +
+                        "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+                android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 isVerticalScrollBarEnabled = false
                 isHorizontalScrollBarEnabled = false
                 overScrollMode = android.view.View.OVER_SCROLL_NEVER
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                // Required on some devices so the ad iframe paints correctly.
+                setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(
                         view: WebView?,
                         request: android.webkit.WebResourceRequest?
                     ): Boolean {
-                        if (openClickedLinksExternally && request?.hasGesture() == true) {
+                        val target = request?.url ?: return false
+                        if (openClickedLinksExternally && request.hasGesture()) {
                             return try {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, request.url)
+                                    Intent(Intent.ACTION_VIEW, target)
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 )
                                 true
@@ -261,7 +284,27 @@ private fun AdWebView(
                                 false
                             }
                         }
+                        // Let the ad iframe / redirect chain stay inside the WebView.
                         return false
+                    }
+
+                    override fun onReceivedError(
+                        view: WebView?,
+                        request: android.webkit.WebResourceRequest?,
+                        error: android.webkit.WebResourceError?
+                    ) {
+                        // Main-frame failures only — ignore subresource noise from trackers.
+                        if (request?.isForMainFrame == true && view != null && html != null) {
+                            view.postDelayed({
+                                view.loadDataWithBaseURL(
+                                    baseUrl,
+                                    html,
+                                    "text/html",
+                                    "UTF-8",
+                                    null
+                                )
+                            }, 1500)
+                        }
                     }
                 }
                 webChromeClient = WebChromeClient()
@@ -269,27 +312,40 @@ private fun AdWebView(
                 else loadDataWithBaseURL(baseUrl, html.orEmpty(), "text/html", "UTF-8", null)
             }
         },
-        update = { }
+        update = { webView ->
+            // Re-load only when the payload identity changes (Compose recycle / key change).
+            val tag = webView.getTag(android.R.id.message) as? String
+            if (tag != loadKey) {
+                webView.setTag(android.R.id.message, loadKey)
+                if (url != null) webView.loadUrl(url)
+                else webView.loadDataWithBaseURL(baseUrl, html.orEmpty(), "text/html", "UTF-8", null)
+            }
+        }
     )
 }
 
 @Composable
 private fun HomeAdPlacements() {
     val internetAvailable = rememberInternetAvailable()
-    if (internetAvailable) {
-        androidx.compose.foundation.layout.BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            val scale = (maxWidth.value / 728f).coerceAtMost(1f)
-            val bannerHeight = (90f * scale).dp
-            AdWebView(
-                modifier = Modifier.fillMaxWidth().height(bannerHeight),
-                html = ONTUNNEL_BANNER_HTML,
-                // Use the approved publisher site as the WebView origin/referrer.
-                baseUrl = "https://config-download.blogspot.com/"
-            )
-        }
+    if (!internetAvailable) return
+    // Fixed minimum height so the slot stays visible even while the 728x90 creative scales.
+    // 50dp matches common mobile banner height and prevents a zero-height collapse.
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val scale = (maxWidth.value / 728f).coerceIn(0.35f, 1f)
+        val bannerHeight = (90f * scale).coerceAtLeast(50f).dp
+        AdWebView(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(bannerHeight),
+            html = ONTUNNEL_BANNER_HTML,
+            // Must match a domain approved in the Adsterra publisher panel (referrer/origin).
+            baseUrl = "https://config-download.blogspot.com/"
+        )
     }
 }
 
