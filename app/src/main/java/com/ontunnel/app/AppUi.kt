@@ -14,6 +14,11 @@ import android.widget.Toast
 import android.text.Html
 import android.text.method.LinkMovementMethod
 import android.widget.TextView
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.view.ViewGroup
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -179,6 +184,95 @@ private fun ServerPickerDialog(
     }
 }
 
+private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"></head><body style="margin:0;padding:0;background:transparent;display:flex;justify-content:center;overflow:hidden"><script>var atOptions={'key':'2eece95db23abf89c409ffb2abc4e47c','format':'iframe','height':50,'width':320,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/2eece95db23abf89c409ffb2abc4e47c"></script></body></html>"""
+
+private const val ONTUNNEL_NATIVE_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:transparent"><script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/a616c9d9b5d3661c6ceb8d6d3c67bf0b"></script><div id="container-a616c9d9b5d3661c6ceb8d6d3c67bf0b"></div></body></html>"""
+
+private const val ONTUNNEL_SMARTLINK = "https://asiafilm.org/4/7b0958aa0beec71b026e4ee5b017f0c5"
+
+@Composable
+private fun AdWebView(
+    modifier: Modifier,
+    html: String? = null,
+    url: String? = null
+) {
+    val context = LocalContext.current
+    AndroidView(
+        modifier = modifier,
+        factory = {
+            WebView(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.loadsImagesAutomatically = true
+                settings.loadWithOverviewMode = true
+                settings.useWideViewPort = true
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                settings.javaScriptCanOpenWindowsAutomatically = false
+                settings.setSupportMultipleWindows(false)
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = android.view.View.OVER_SCROLL_NEVER
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                webViewClient = WebViewClient()
+                webChromeClient = WebChromeClient()
+                if (url != null) loadUrl(url)
+                else loadDataWithBaseURL("https://bellnewyork.org/", html.orEmpty(), "text/html", "UTF-8", null)
+            }
+        },
+        update = { }
+    )
+}
+
+@Composable
+private fun HomeAdPlacements() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        AdWebView(
+            modifier = Modifier.width(320.dp).height(56.dp),
+            html = ONTUNNEL_BANNER_HTML
+        )
+        AdWebView(
+            modifier = Modifier.fillMaxWidth().height(170.dp),
+            html = ONTUNNEL_NATIVE_HTML
+        )
+    }
+}
+
+@Composable
+private fun SmartLinkAdDialog(onDismiss: () -> Unit) {
+    BackHandler(onBack = onDismiss)
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(max = 650.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = SurfaceC
+        ) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Advertisement", color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Close advertisement", tint = TextMain)
+                    }
+                }
+                AdWebView(
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 360.dp, max = 570.dp),
+                    url = ONTUNNEL_SMARTLINK
+                )
+            }
+        }
+    }
+}
+
 private class EditorTarget(val entry: ServerEntry?, val profile: ServerProfile)
 private class OvpnEditorTarget(val entry: ServerEntry?, val profile: OvpnProfile)
 private class SshEditorTarget(val entry: ServerEntry?, val profile: SshProfile)
@@ -224,6 +318,8 @@ internal fun ONTunnelApp(
     var pendingServerList by remember { mutableStateOf<List<ServerEntry>?>(null) }
     // Shown on EVERY app launch (rememberSaveable only survives rotation, not a new launch)
     var showTelegram by rememberSaveable { mutableStateOf(true) }
+    var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
+    var smartLinkShownThisConnection by rememberSaveable { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<EditorTarget?>(null) }
@@ -539,6 +635,15 @@ internal fun ONTunnelApp(
         if (sel == null) message("Please select a server first") else onConnect(sel)
     }
 
+    LaunchedEffect(status) {
+        if (status == VpnStatus.Connected && !smartLinkShownThisConnection) {
+            smartLinkShownThisConnection = true
+            showSmartLinkAd = true
+        } else if (status == VpnStatus.Disconnected) {
+            smartLinkShownThisConnection = false
+        }
+    }
+
     LaunchedEffect(Unit) {
         runUpdate(auto = true)
     }
@@ -821,6 +926,10 @@ internal fun ONTunnelApp(
 
 
             } // end else (no editor)
+
+            if (showSmartLinkAd) {
+                SmartLinkAdDialog(onDismiss = { showSmartLinkAd = false })
+            }
 
             // ── Add-server sheet ───────────────────────────────────────
             if (showAddSheet) {
@@ -2406,6 +2515,10 @@ private fun HomeServersScreen(
                         ErrorCard(error, onDismissError)
                     }
                 }
+            }
+            // Ad placements are shown only on the main Home screen.
+            item(key = "home_ads") {
+                HomeAdPlacements()
             }
             // 1 — live stats
             item(key = "stats") {
