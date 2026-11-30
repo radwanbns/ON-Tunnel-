@@ -639,7 +639,7 @@ internal fun ONTunnelApp(
                 )
             } else if (currentTab == "LOGS") {
                 BackHandler { currentTab = "HOME" }
-                LogsScreen(onBack = { currentTab = "HOME" }, onConfig = { currentTab = "SERVERS" }, onMore = { currentTab = "MORE" })
+                LogsScreen(onBack = { currentTab = "HOME" }, onConfig = { currentTab = "HOME" }, onMore = { currentTab = "MORE" })
             } else if (currentTab == "MORE") {
                 BackHandler { currentTab = "HOME" }
                 MoreScreen(
@@ -649,72 +649,9 @@ internal fun ONTunnelApp(
                         store.themeMode = it
                     },
                     onHome = { currentTab = "HOME" },
-                    onServers = { currentTab = "SERVERS" },
+                    onServers = { currentTab = "HOME" },
                     onLogs = { currentTab = "LOGS" }
                 )
-            } else if (currentTab == "SERVERS") {
-                BackHandler { currentTab = "HOME" }
-                val selected = servers.firstOrNull { it.id == selectedId }
-                Scaffold(
-                    containerColor = Bg,
-                    snackbarHost = { SnackbarHost(snackbar) },
-                    topBar = {
-                        CenterAlignedTopAppBar(
-                            title = { Text("SERVERS", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) },
-                            actions = {
-                                IconButton(onClick = { currentTab = "MORE" }) {
-                                    Icon(Icons.Default.MoreHoriz, contentDescription = "More", tint = TextMain)
-                                }
-                            },
-                            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                                containerColor = Color.Transparent, titleContentColor = TextMain
-                            )
-                        )
-                    },
-                    bottomBar = {
-                        HomeConfigLogsBottomBar(
-                            selectedTab = "SERVERS",
-                            onHome = { currentTab = "HOME" },
-                            onConfig = { currentTab = "SERVERS" },
-                            onLogs = { currentTab = "LOGS" }
-                        )
-                    }
-                ) { padding ->
-                    HomeServersScreen(
-                        padding = padding,
-                        status = status,
-                        detail = statusDetail,
-                        error = error,
-                        tampered = tampered,
-                        onDismissError = onDismissError,
-                        selected = selected,
-                        servers = servers,
-                        selectedId = selectedId,
-                        isUpdating = isUpdating,
-                        onToggleConnect = ::toggleConnect,
-                        onSelectServer = { select(it.id) },
-                        onEdit = ::openEditor,
-                        onShareUri = ::shareServerUri,
-                        onShareJson = ::shareServerJson,
-                        onExportCot = { entry -> cotExportEntry = entry; cotNoteInput = ""; cotLockEnabled = false },
-                        onDuplicate = { entry ->
-                            val duplicate = entry.copy(id = java.util.UUID.randomUUID().toString(), name = entry.name + " (Copy)")
-                            saveServers(servers + duplicate)
-                            select(duplicate.id)
-                            message("Server duplicated")
-                        },
-                        onDelete = { entry ->
-                            saveServers(servers.filterNot { it.id == entry.id })
-                            if (selectedId == entry.id) select(servers.firstOrNull { it.id != entry.id }?.id.orEmpty())
-                            message("Server deleted")
-                        },
-                        onAuto = ::selectAuto,
-                        onRandom = ::selectRandom,
-                        onRefresh = { runUpdate(auto = false) },
-                        onAdd = { showAddSheet = true },
-                        serverManagementOnly = true
-                    )
-                }
             } else {
                 val selected = servers.firstOrNull { it.id == selectedId }
 
@@ -734,7 +671,7 @@ internal fun ONTunnelApp(
                             HomeConfigLogsBottomBar(
                                 selectedTab = "HOME",
                                 onHome = { currentTab = "HOME" },
-                                onConfig = { currentTab = "SERVERS" },
+                                onConfig = { currentTab = "HOME" },
                                 onLogs = { currentTab = "LOGS" }
                             )
                         },
@@ -1886,17 +1823,6 @@ private fun HomeConfigLogsBottomBar(
                 onClick = onHome,
             icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
             label = { Text("HOME") },
-            colors = NavigationBarItemDefaults.colors(
-                indicatorColor = Accent.copy(alpha = 0.18f),
-                selectedIconColor = Accent, selectedTextColor = Accent,
-                unselectedIconColor = TextMuted, unselectedTextColor = TextMuted
-            )
-        )
-        NavigationBarItem(
-            selected = selectedTab == "SERVERS",
-            onClick = onConfig,
-            icon = { Icon(Icons.Default.Dns, contentDescription = "Servers") },
-            label = { Text("SERVERS") },
             colors = NavigationBarItemDefaults.colors(
                 indicatorColor = Accent.copy(alpha = 0.18f),
                 selectedIconColor = Accent, selectedTextColor = Accent,
