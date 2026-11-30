@@ -554,7 +554,7 @@ internal fun ONTunnelApp(
                         horizontalDrag += dragAmount
                     },
                     onDragEnd = {
-                        // RTL navigation: swipe right to move HOME (connect + servers) → LOGS → MORE.
+                        // Swipe between the three main pages: HOME → SERVERS → LOGS.
                         // Swipe left moves back through the same pages.
                         if (horizontalDrag > 60f) {
                             currentTab = when (currentTab) {
@@ -639,7 +639,7 @@ internal fun ONTunnelApp(
                 )
             } else if (currentTab == "LOGS") {
                 BackHandler { currentTab = "HOME" }
-                LogsScreen(onBack = { currentTab = "HOME" }, onConfig = { currentTab = "HOME" }, onMore = { currentTab = "MORE" })
+                LogsScreen(onBack = { currentTab = "HOME" }, onConfig = { currentTab = "SERVERS" }, onMore = { currentTab = "MORE" })
             } else if (currentTab == "MORE") {
                 BackHandler { currentTab = "HOME" }
                 MoreScreen(
@@ -649,7 +649,7 @@ internal fun ONTunnelApp(
                         store.themeMode = it
                     },
                     onHome = { currentTab = "HOME" },
-                    onServers = { currentTab = "HOME" },
+                    onServers = { currentTab = "SERVERS" },
                     onLogs = { currentTab = "LOGS" }
                 )
             } else if (currentTab == "SERVERS") {
@@ -1921,7 +1921,7 @@ private fun HomeConfigLogsBottomBar(
                 selected = selectedTab == "HOME",
                 onClick = onHome,
             icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-            label = { Text("Home") },
+            label = { Text("HOME") },
             colors = NavigationBarItemDefaults.colors(
                 indicatorColor = Accent.copy(alpha = 0.18f),
                 selectedIconColor = Accent, selectedTextColor = Accent,
