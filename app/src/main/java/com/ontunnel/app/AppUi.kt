@@ -2677,12 +2677,12 @@ private fun HomeServersScreen(
             }
         }
         }
-            // Fixed banner slot at the bottom of the screen; it does not depend on
-            // scrolling to the end of the server list.
-            if (!serverManagementOnly) {
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 74.dp)) {
-                    HomeAdPlacements()
-                }
+        }
+        // Fixed banner slot at the bottom of the screen; it does not depend on
+        // scrolling to the end of the server list.
+        if (!serverManagementOnly) {
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 74.dp)) {
+                HomeAdPlacements()
             }
         }
         ConnectFab(
