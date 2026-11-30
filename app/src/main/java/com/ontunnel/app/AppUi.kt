@@ -194,7 +194,8 @@ private const val ONTUNNEL_SMARTLINK = "https://asiafilm.org/4/7b0958aa0beec71b0
 private fun AdWebView(
     modifier: Modifier,
     html: String? = null,
-    url: String? = null
+    url: String? = null,
+    openClickedLinksExternally: Boolean = false
 ) {
     val context = LocalContext.current
     AndroidView(
@@ -217,7 +218,25 @@ private fun AdWebView(
                 isHorizontalScrollBarEnabled = false
                 overScrollMode = android.view.View.OVER_SCROLL_NEVER
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: android.webkit.WebResourceRequest?
+                    ): Boolean {
+                        if (openClickedLinksExternally && request?.hasGesture() == true) {
+                            return try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, request.url)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                                true
+                            } catch (_: ActivityNotFoundException) {
+                                false
+                            }
+                        }
+                        return false
+                    }
+                }
                 webChromeClient = WebChromeClient()
                 if (url != null) loadUrl(url)
                 else loadDataWithBaseURL("https://bellnewyork.org/", html.orEmpty(), "text/html", "UTF-8", null)
@@ -246,22 +265,25 @@ private fun NativeLaunchAdDialog(onDismiss: () -> Unit) {
     BackHandler(onBack = onDismiss)
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = true)
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
             color = SurfaceC
         ) {
-            Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.fillMaxSize().padding(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text("Advertisement", color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = "Close advertisement", tint = TextMain)
                     }
                 }
                 AdWebView(
-                    modifier = Modifier.fillMaxWidth().height(300.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     html = ONTUNNEL_NATIVE_HTML
                 )
             }
@@ -277,20 +299,24 @@ private fun SmartLinkAdDialog(onDismiss: () -> Unit) {
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(max = 650.dp),
-            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
             color = SurfaceC
         ) {
-            Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.fillMaxSize().padding(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text("Advertisement", color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = "Close advertisement", tint = TextMain)
                     }
                 }
                 AdWebView(
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 360.dp, max = 570.dp),
-                    url = ONTUNNEL_SMARTLINK
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    url = ONTUNNEL_SMARTLINK,
+                    openClickedLinksExternally = true
                 )
             }
         }
@@ -2545,12 +2571,6 @@ private fun HomeServersScreen(
                     }
                 }
             }
-            // Keep ad placements off the server-management-only screen.
-            if (!serverManagementOnly) {
-                item(key = "home_ads") {
-                    HomeAdPlacements()
-                }
-            }
             // 1 — live stats
             item(key = "stats") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2626,6 +2646,12 @@ private fun HomeServersScreen(
                         onDuplicate = { onDuplicate(entry) },
                         onDelete = { onDelete(entry) }
                     )
+                }
+            }
+            // Banner is placed after the server cards, never above the list.
+            if (!serverManagementOnly) {
+                item(key = "home_banner_bottom") {
+                    HomeAdPlacements()
                 }
             }
         }
