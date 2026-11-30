@@ -2571,8 +2571,6 @@ private fun HomeServersScreen(
 
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {
-        // Always show the banner on the main server screen when internet is available.
-        HomeAdPlacements()
         // Keep the server heading fixed while only the server cards scroll.
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
@@ -2681,6 +2679,12 @@ private fun HomeServersScreen(
                         onDuplicate = { onDuplicate(entry) },
                         onDelete = { onDelete(entry) }
                     )
+                }
+            }
+            // Place the banner directly after the final server card, not above the list.
+            if (!serverManagementOnly) {
+                item(key = "home_banner_after_servers") {
+                    HomeAdPlacements()
                 }
             }
         }
