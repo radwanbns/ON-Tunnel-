@@ -197,8 +197,7 @@ private fun hasValidatedInternet(context: Context): Boolean {
         ?: return false
     val network = manager.activeNetwork ?: return false
     val capabilities = manager.getNetworkCapabilities(network) ?: return false
-    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
 
 @Composable
@@ -2568,6 +2567,10 @@ private fun HomeServersScreen(
 
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {
+        // Banner is placed at the top of the server screen, before the server heading.
+        if (!serverManagementOnly) {
+            HomeAdPlacements()
+        }
         // Keep the server heading fixed while only the server cards scroll.
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
@@ -2680,13 +2683,6 @@ private fun HomeServersScreen(
             }
         }
         }
-        }
-        // Fixed banner slot at the bottom of the screen; it does not depend on
-        // scrolling to the end of the server list.
-        if (!serverManagementOnly) {
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 74.dp)) {
-                HomeAdPlacements()
-            }
         }
         ConnectFab(
             status = status,
