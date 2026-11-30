@@ -2346,7 +2346,19 @@ private fun HomeServersScreen(
     }
     val showFab by remember { derivedStateOf { listState.firstVisibleItemIndex >= 1 } }
 
-    Box(Modifier.fillMaxSize().padding(padding)) {
+    Column(Modifier.fillMaxSize().padding(padding)) {
+        // Keep the server heading fixed while only the server cards scroll.
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Servers", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            Text("${servers.size}", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("Choose a server", color = TextMuted, fontSize = 13.sp)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -2402,16 +2414,6 @@ private fun HomeServersScreen(
                     }
                 }
             }
-            item(key = "server_count") {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Servers", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(8.dp))
-                    Text("${servers.size}", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-            }
             // 4+ — servers
             if (visible.isEmpty()) {
                 item(key = "empty_servers") {
@@ -2452,6 +2454,7 @@ private fun HomeServersScreen(
                     )
                 }
             }
+        }
         }
 
         ConnectFab(
@@ -2589,13 +2592,7 @@ private fun ServerCard(
                     Icon(Icons.Default.Check, "Selected server", tint = OnHero, modifier = Modifier.size(12.dp))
                 }
             }
-            if (!entry.subscription) {
-                IconButton(onClick = { actionsOpen = true }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.MoreVert, "Server actions", tint = TextMuted, modifier = Modifier.size(20.dp))
-                }
-            } else {
-                Spacer(Modifier.width(6.dp))
-            }
+            // No lock or trailing action icon on server cards; long-press opens actions.
         }
 
         DropdownMenu(expanded = actionsOpen, onDismissRequest = { actionsOpen = false }) {
