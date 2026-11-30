@@ -755,6 +755,68 @@ internal fun ONTunnelApp(
                                         onClick = ::toggleConnect
                                     )
                                 }
+                                item(key = "home_servers_heading") {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("SERVERS", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.width(8.dp))
+                                        BadgeChip("${servers.size}")
+                                        Spacer(Modifier.weight(1f))
+                                        TextButton(onClick = { currentTab = "CONFIG" }) {
+                                            Text("Manage", color = Accent, fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                                if (servers.isEmpty()) {
+                                    item(key = "home_empty_servers") {
+                                        Text(
+                                            "No servers yet. Open SERVERS to add or import one.",
+                                            color = TextMuted,
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                                            textAlign = TextAlign.Center,
+                                            fontSize = 13.sp
+                                        )
+                                    }
+                                } else {
+                                    items(servers, key = { "home_${it.id}" }) { entry ->
+                                        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                            ServerCard(
+                                                entry = entry,
+                                                badge = "",
+                                                selected = entry.id == selectedId,
+                                                onSelect = {
+                                                    if (entry.id != selectedId &&
+                                                        (status == VpnStatus.Connected || status == VpnStatus.Connecting)
+                                                    ) onDisconnect()
+                                                    select(entry.id)
+                                                },
+                                                onEdit = { openEditor(entry) },
+                                                onShareUri = { locked -> shareServerUri(entry, locked) },
+                                                onShareJson = { shareServerJson(entry) },
+                                                onExportCot = {
+                                                    cotExportEntry = entry
+                                                    cotNoteInput = entry.noteHtml
+                                                    cotLockEnabled = false
+                                                },
+                                                onDuplicate = {
+                                                    val copy = entry.copy(
+                                                        id = java.util.UUID.randomUUID().toString(),
+                                                        name = entry.name + " copy"
+                                                    )
+                                                    saveServers(servers + copy)
+                                                },
+                                                onDelete = {
+                                                    if (!entry.subscription) {
+                                                        saveServers(servers.filter { it.id != entry.id })
+                                                        if (selectedId == entry.id) select("")
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
                                 // The imported .cot HTML note belongs in HOME's free content area,
                                 // not inside the server row in CONFIG.
                                 if (!selected?.noteHtml.isNullOrBlank()) {
@@ -1586,89 +1648,95 @@ private fun ConnectHero(
     onClick: () -> Unit
 ) {
     val active = status == VpnStatus.Connected || status == VpnStatus.Connecting
-    val target = when (status) {
-        VpnStatus.Connected -> GreenOk
-        VpnStatus.Disconnected -> Accent
-        else -> Amber
-    }
-    val color by animateColorAsState(target, label = "hero")
+    val color by animateColorAsState(
+        when (status) {
+            VpnStatus.Connected -> GreenOk
+            VpnStatus.Disconnected -> Accent
+            else -> Amber
+        },
+        label = "connectionStatus"
+    )
     val label = when (status) {
         VpnStatus.Connected -> "Connected"
         VpnStatus.Connecting -> "Connecting…"
         VpnStatus.Disconnecting -> "Disconnecting…"
-        VpnStatus.Disconnected -> "Not connected"
+        VpnStatus.Disconnected -> "Not Connected"
     }
-
-    val infinite = rememberInfiniteTransition(label = "pulse")
-    val pulse by infinite.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
-        label = "pulseValue"
-    )
-
     Column(
-        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.size(236.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val maxR = size.minDimension / 2f
-                // static halo
-                drawCircle(color.copy(alpha = 0.07f), radius = maxR * 0.86f)
-                drawCircle(color.copy(alpha = 0.13f), radius = maxR * 0.66f)
-                if (active) {
-                    for (i in 0..1) {
-                        val f = (pulse + i * 0.5f) % 1f
-                        drawCircle(
-                            color.copy(alpha = (1f - f) * 0.35f),
-                            radius = maxR * (0.56f + 0.44f * f),
-                            style = Stroke(width = 2.5.dp.toPx())
-                        )
-                    }
-                }
-            }
-            Box(
-                Modifier.size(128.dp)
-                    .shadow(18.dp, CircleShape, ambientColor = color, spotColor = color)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.72f))))
-                    .clickable(enabled = !busyLocked, onClick = onClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.PowerSettingsNew, contentDescription = "Connect", tint = OnHero, modifier = Modifier.size(56.dp))
-            }
-            if (status == VpnStatus.Connecting || status == VpnStatus.Disconnecting) {
-                CircularProgressIndicator(Modifier.size(150.dp), color = color, strokeWidth = 3.dp)
-            }
-        }
-        Text(label, color = color, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(2.dp))
-        val sub = when {
-            status == VpnStatus.Connected -> ""
-            !detail.isNullOrBlank() -> detail
-            status == VpnStatus.Disconnected -> "Tap the button to connect"
-            else -> ""
-        }
-        if (sub.isNotEmpty()) {
-            Text(sub, color = TextMuted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Spacer(Modifier.height(10.dp))
         Row(
-            Modifier.clip(RoundedCornerShape(24.dp)).background(SurfaceC)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF111C31), Color(0xFF0B1425), Color(0xFF102447))
+                    )
+                )
+                .border(1.dp, Accent.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+                .padding(horizontal = 18.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Public, null, tint = Accent, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                serverName ?: "No server selected",
-                color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp)
-            )
-            if (serverBadge != null) {
-                Spacer(Modifier.width(8.dp))
-                BadgeChip(serverBadge)
+            Box(
+                Modifier.size(66.dp).clip(RoundedCornerShape(20.dp))
+                    .background(Accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    if (active) Icons.Default.Shield else Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(38.dp)
+                )
             }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(label, color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    detail?.takeIf { it.isNotBlank() }
+                        ?: if (status == VpnStatus.Connected) "Your connection is protected"
+                        else serverName?.let { "Selected: $it" } ?: "Select a server and press connect",
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (status == VpnStatus.Connecting || status == VpnStatus.Disconnecting) {
+                CircularProgressIndicator(Modifier.size(26.dp), color = color, strokeWidth = 2.5.dp)
+            } else {
+                Icon(Icons.Default.SignalCellularAlt, null, tint = color, modifier = Modifier.size(26.dp))
+            }
+        }
+        Button(
+            onClick = onClick,
+            enabled = !busyLocked,
+            modifier = Modifier.fillMaxWidth().height(64.dp)
+                .shadow(10.dp, RoundedCornerShape(32.dp), ambientColor = Accent, spotColor = Accent),
+            shape = RoundedCornerShape(32.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Accent,
+                contentColor = Color.White,
+                disabledContainerColor = SurfaceHigh
+            )
+        ) {
+            Icon(
+                if (status == VpnStatus.Connected || status == VpnStatus.Connecting) Icons.Default.PowerSettingsNew else Icons.Default.Bolt,
+                contentDescription = null,
+                modifier = Modifier.size(26.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                when (status) {
+                    VpnStatus.Connected -> "Disconnect"
+                    VpnStatus.Connecting -> "Connecting…"
+                    VpnStatus.Disconnecting -> "Disconnecting…"
+                    VpnStatus.Disconnected -> "Connect"
+                },
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
