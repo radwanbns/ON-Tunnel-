@@ -678,11 +678,7 @@ internal fun ONTunnelApp(
                         topBar = {
                             CenterAlignedTopAppBar(
                                 title = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Shield, null, tint = Accent, modifier = Modifier.size(22.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("ON Tunnel", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-                                    }
+                                    Text("ON Tunnel", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                                 },
                                 actions = {
                                     if (currentTab == "HOME") {
