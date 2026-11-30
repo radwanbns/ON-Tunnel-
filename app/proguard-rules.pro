@@ -1,42 +1,22 @@
-# ── ON Tunnel release / hardening rules ──────────────────────────────────
-# Full-strength shrinking + obfuscation: renames and repackages every class
-# that isn't explicitly kept below, flattens package structure, strips all
-# debugging metadata, and removes logging. This is what makes classes.dex
-# hard to read and patch after decompilation.
+# Conservative release rules for ON Tunnel.
+# Avoid aggressive repackaging/overloading because the app uses JNI,
+# reflection, Android services and protocol libraries.
 
--repackageclasses ''
--allowaccessmodification
--overloadaggressively
--mergeinterfacesaggressively
+# Keep application classes and members stable for runtime/reflection safety.
+-keep class com.ontunnel.app.** { *; }
 
--optimizationpasses 5
--optimizations !code/simplification/arithmetic,!field/*,!class/merging/*
-
-# Strip line numbers / source file names from stack traces
--renamesourcefileattribute ''
--keepattributes !SourceFile,!LineNumberTable,!LocalVariableTable,!LocalVariableTypeTable
-
-# Remove all logging calls from the release dex
--assumenosideeffects class android.util.Log {
-    public static *** v(...);
-    public static *** d(...);
-    public static *** i(...);
-    public static *** w(...);
-    public static *** e(...);
-}
-
-# ── Native / JNI bridge – must keep exact names & members ───────────────
+# Native / JNI bridge.
 -keep class libv2ray.** { *; }
 -keep class go.** { *; }
 -dontwarn libv2ray.**
 -dontwarn go.**
 -keep class com.ontunnel.app.NativeIntegrity { *; }
 
-# OpenVPN for Android remote API (AIDL stubs/parcelable must keep their binder descriptors)
+# OpenVPN Android remote API.
 -keep class de.blinkt.openvpn.api.** { *; }
 -dontwarn de.blinkt.openvpn.api.**
 
-# SSH client (JSch loads its algorithms by class name, so nothing in it may be renamed or removed)
+# SSH client and optional security/provider classes.
 -keep class com.jcraft.jsch.** { *; }
 -dontwarn com.jcraft.jsch.**
 -dontwarn org.ietf.jgss.**
@@ -45,13 +25,13 @@
 -dontwarn com.sun.jna.**
 -dontwarn javax.security.auth.kerberos.**
 
-# ── Android framework entry points R8 cannot infer on its own ───────────
+# Android framework entry points.
 -keep public class com.ontunnel.app.MainActivity
 -keep public class com.ontunnel.app.ONTunnelVpnService
 -keepclassmembers class * extends android.app.Service { public <init>(...); }
 -keepclassmembers class * extends android.content.BroadcastReceiver { public <init>(...); }
 
-# Parcelable / enum support some libraries rely on via reflection
+# Parcelable and enum members used by libraries/reflection.
 -keepclassmembers class * implements android.os.Parcelable {
     public static final ** CREATOR;
 }
@@ -60,10 +40,9 @@
     public static ** valueOf(java.lang.String);
 }
 
-# Jetpack Compose & Kotlin coroutines ship their own consumer rules via the
-# AAR/JAR they're distributed in, so nothing extra is required here.
+# Preserve runtime metadata used by Kotlin/Java reflection.
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# WebView / Adsterra banner – keep client callbacks used from JS bridges
--keepclassmembers class * extends android.webkit.WebViewClient { *; }
--keepclassmembers class * extends android.webkit.WebChromeClient { *; }
--keepclassmembers class android.webkit.** { *; }
+# WebView callbacks.
+-keep class * extends android.webkit.WebViewClient { *; }
+-keep class * extends android.webkit.WebChromeClient { *; }
