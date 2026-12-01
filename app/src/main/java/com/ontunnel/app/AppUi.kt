@@ -1995,51 +1995,6 @@ private fun isSubscriptionConfigured(): Boolean =
         (SUBSCRIPTION_URL.startsWith(SecureStrings.httpPrefix) || SUBSCRIPTION_URL.startsWith(SecureStrings.httpsPrefix))
 
 /** Supports plain text (one link per line) and base64-encoded subscription bodies. */
-private fun downloadSubscriptionBody(url: String): String {
-    val manager = appConnectivityManager()
-    val active = manager?.activeNetwork
-    val candidates = buildList {
-        if (active != null) add(active)
-        manager?.allNetworks
-            ?.filter { network ->
-                val caps = manager.getNetworkCapabilities(network)
-                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-            }
-            ?.forEach { if (it !in this) add(it) }
-    }
-    val routes: List<Network?> = if (candidates.isEmpty()) listOf(null) else candidates
-    val failures = mutableListOf<String>()
-
-    for (network in routes) {
-        repeat(3) { attempt ->
-            var connection: HttpURLConnection? = null
-            try {
-                connection = ((network?.openConnection(URL(url)) ?: URL(url).openConnection()) as HttpURLConnection).apply {
-                    connectTimeout = 60000
-                    readTimeout = 120000
-                    requestMethod = "GET"
-                    instanceFollowRedirects = true
-                    useCaches = false
-                    setRequestProperty("Cache-Control", "no-cache")
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 ONTunnel/1.2")
-                    setRequestProperty("Accept", "text/plain, */*")
-                }
-                val code = connection.responseCode
-                if (code !in 200..299) error("HTTP $code")
-                val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }.trim()
-                if (body.isBlank()) error("Subscription is empty")
-                return body
-            } catch (e: Exception) {
-                failures += (e.message ?: "Network error")
-                if (attempt < 2) Thread.sleep(1500L * (attempt + 1))
-            } finally {
-                connection?.disconnect()
-            }
-        }
-    }
-    error(failures.lastOrNull() ?: "No internet route available")
-}
-
 private fun downloadSubscriptionBody(context: Context, url: String): String {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     val active = manager?.activeNetwork
