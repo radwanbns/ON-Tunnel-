@@ -1014,7 +1014,7 @@ internal fun ONTunnelApp(
                                 navigationIcon = {
                                     if (currentTab == "HOME") Box {
                                         IconButton(onClick = { menuOpen = true }) {
-                                            Icon(Icons.Default.Menu, "Menu")
+                                            Icon(Icons.Default.MoreVert, contentDescription = "More options")
                                         }
                                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                             DropdownMenuItem(
