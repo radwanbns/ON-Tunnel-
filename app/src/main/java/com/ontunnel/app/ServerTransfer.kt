@@ -187,9 +187,15 @@ object ServerTransfer {
         if (locked) {
             val portable = entry.copy(locked = true, subscription = false)
             val encrypted = exportDeviceLocked(listOf(portable))
-            val encoded = Base64.encodeToString(encrypted.toByteArray(Charsets.UTF_8),
+            val root = JSONObject(encrypted)
+            val iv = Base64.decode(root.getString("iv"), Base64.DEFAULT)
+            val data = Base64.decode(root.getString("data"), Base64.DEFAULT)
+            val compact = ByteArray(iv.size + data.size)
+            System.arraycopy(iv, 0, compact, 0, iv.size)
+            System.arraycopy(data, 0, compact, iv.size, data.size)
+            val encoded = Base64.encodeToString(compact,
                 Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-            return "ontunnel://l/$encoded"
+            return "ontunnel://l1/$encoded"
         }
         if (entry.type == ServerEntry.TYPE_V2RAY) {
             if (entry.uri.isNotBlank()) return entry.uri
@@ -223,6 +229,22 @@ object ServerTransfer {
     fun importText(text: String, password: String? = null): List<ServerEntry> {
         val raw = text.trim()
         if (isLockedUri(raw)) {
+            if (raw.startsWith("ontunnel://l1/", true)) {
+                val encoded = raw.substringAfter("ontunnel://l1/", "").substringBefore('#').trim()
+                require(encoded.isNotBlank()) { "Locked URI has no encrypted data" }
+                val compact = Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                require(compact.size > 28) { "Invalid encrypted server URI" }
+                val iv = compact.copyOfRange(0, 12)
+                val data = compact.copyOfRange(12, compact.size)
+                val encrypted = JSONObject()
+                    .put("format", LOCKED_FORMAT)
+                    .put("version", DEVICE_LOCKED_VERSION)
+                    .put("kdf", "APP-SHARED-AES-256-GCM")
+                    .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                    .put("data", Base64.encodeToString(data, Base64.NO_WRAP))
+                    .toString()
+                return importServers(encrypted, password, preserveLock = true)
+            }
             val encoded = when {
                 raw.startsWith("ontunnel://l/", true) -> raw.substringAfter("ontunnel://l/", "").substringBefore('#').trim()
                 else -> raw.substringAfter("ontunnel://locked/", "").substringBefore('#').trim()
