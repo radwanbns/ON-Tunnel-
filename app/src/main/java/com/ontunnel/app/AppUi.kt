@@ -405,8 +405,6 @@ internal fun ONTunnelApp(
     var currentTab by rememberSaveable { mutableStateOf("HOME") }
     var showAddSheet by remember { mutableStateOf(false) }
     var showServerPicker by remember { mutableStateOf(false) }
-    var showServerUpdateDialog by remember { mutableStateOf(false) }
-    var pendingServerList by remember { mutableStateOf<List<ServerEntry>?>(null) }
     // Shown on EVERY app launch (rememberSaveable only survives rotation, not a new launch)
     var showTelegram by rememberSaveable { mutableStateOf(true) }
     val internetAvailable = rememberInternetAvailable()
@@ -529,9 +527,15 @@ internal fun ONTunnelApp(
                 val removed = oldSubscription.count { profileKey(it) !in newKeys }
                 val manual = servers.filter { !it.subscription && it !in legacySubscription }
                 val merged = newLocked + manual
-                if (added > 0 || updated > 0 || removed > 0) {
-                    pendingServerList = merged
-                    showServerUpdateDialog = true
+                // Apply subscription changes immediately for both automatic and manual checks.
+                // Keep the currently selected server whenever its ID still exists.
+                saveServers(merged)
+                if (merged.none { it.id == selectedId }) {
+                    select(merged.firstOrNull()?.id.orEmpty())
+                }
+                if (!auto) {
+                    val changed = added + updated + removed
+                    message(if (changed > 0) "Servers updated" else "Servers are up to date")
                 }
             }.onFailure { e ->
                 if (!auto) message("Update failed: ${e.message}")
@@ -1064,42 +1068,6 @@ internal fun ONTunnelApp(
                         }
                     }
                 }
-            }
-
-            if (showServerUpdateDialog && !showTelegram) {
-                AlertDialog(
-                    onDismissRequest = { showServerUpdateDialog = false; pendingServerList = null },
-                    containerColor = SurfaceC,
-                    icon = {
-                        Box(
-                            Modifier.size(56.dp).clip(CircleShape).background(Accent.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Sync, null, tint = Accent, modifier = Modifier.size(28.dp))
-                        }
-                    },
-                    title = {
-                        Text("New Server Update", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
-                    },
-                    text = {
-                        Text(
-                            "A new server update is available. Please click the button below to update your servers.",
-                            color = TextMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
-                        )
-                    },
-                    confirmButton = {
-                        Button(onClick = {
-                            pendingServerList?.let { updatedServers ->
-                                saveServers(updatedServers)
-                                if (updatedServers.none { it.id == selectedId }) {
-                                    select(updatedServers.firstOrNull()?.id.orEmpty())
-                                }
-                            }
-                            pendingServerList = null
-                            showServerUpdateDialog = false
-                        }) { Text("UPDATE SERVERS") }
-                    }
-                )
             }
 
             if (updateDownloading) {
