@@ -496,10 +496,9 @@ internal fun ONTunnelApp(
             val controller = WindowCompat.getInsetsController(w, w.decorView)
             controller.isAppearanceLightStatusBars = !dark
             controller.isAppearanceLightNavigationBars = !dark
-            val barColor = if (dark) android.graphics.Color.rgb(10, 14, 26)
-                else android.graphics.Color.WHITE
-            w.statusBarColor = barColor
-            w.navigationBarColor = barColor
+            // System bars are transparent; the Compose root paints behind them.
+            w.statusBarColor = android.graphics.Color.TRANSPARENT
+            w.navigationBarColor = android.graphics.Color.TRANSPARENT
         }
     }
 
