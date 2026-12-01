@@ -281,11 +281,13 @@ private fun AdWebView(
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                         super.onPageFinished(view, finishedUrl)
-                        view?.evaluateJavascript(
-                            "(function(){document.documentElement.style.backgroundColor='$adBackground';" +
-                                "if(document.body)document.body.style.backgroundColor='$adBackground';})()",
-                            null
-                        )
+                        if (url == null) {
+                            view?.evaluateJavascript(
+                                "(function(){document.documentElement.style.backgroundColor='$adBackground';" +
+                                    "if(document.body)document.body.style.backgroundColor='$adBackground';})()",
+                                null
+                            )
+                        }
                         if (injectNativeAd && view != null) {
                             view.evaluateJavascript(
                                 """(function() {
@@ -343,11 +345,13 @@ private fun AdWebView(
         },
         update = { view ->
             view.setBackgroundColor(adBackgroundInt)
-            view.evaluateJavascript(
-                "(function(){document.documentElement.style.backgroundColor='$adBackground';" +
-                    "if(document.body)document.body.style.backgroundColor='$adBackground';})()",
-                null
-            )
+            if (url == null) {
+                view.evaluateJavascript(
+                    "(function(){document.documentElement.style.backgroundColor='$adBackground';" +
+                        "if(document.body)document.body.style.backgroundColor='$adBackground';})()",
+                    null
+                )
+            }
         }
     )
 }
