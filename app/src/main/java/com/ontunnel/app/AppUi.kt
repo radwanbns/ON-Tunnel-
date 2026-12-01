@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.startapp.sdk.ads.banner.Banner
-import com.startapp.sdk.ads.banner.BannerListener
 import com.ontunnel.app.ovpn.OvpnConfigTools
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -313,33 +312,18 @@ private fun HomeAdPlacements() {
 
 @Composable
 private fun StartIoBannerAd() {
-    val context = LocalContext.current
-    var adLoaded by remember { mutableStateOf(false) }
-
     AndroidView(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (adLoaded) 56.dp else 0.dp),
-        factory = {
-            Banner(it, object : BannerListener {
-                override fun onReceiveAd(view: android.view.View) {
-                    adLoaded = true
-                }
-
-                override fun onFailedToReceiveAd(view: android.view.View) {
-                    adLoaded = false
-                }
-
-                override fun onImpression(view: android.view.View) = Unit
-                override fun onClick(view: android.view.View) = Unit
-            }).apply {
+            .height(50.dp),
+        factory = { context ->
+            Banner(context).apply {
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 )
             }
-        },
-        update = { }
+        }
     )
 }
 
