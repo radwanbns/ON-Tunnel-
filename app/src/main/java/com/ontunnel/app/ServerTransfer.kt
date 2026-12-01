@@ -8,6 +8,11 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import javax.crypto.Mac
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+import java.security.MessageDigest
 
 /**
  * Portable ON Tunnel server files.
@@ -17,6 +22,8 @@ object ServerTransfer {
     private const val FORMAT = "ontunnel-servers"
     private const val LOCKED_FORMAT = "ontunnel-servers-locked"
     private const val VERSION = 1
+    private const val DEVICE_LOCKED_VERSION = 2
+    private const val DEVICE_LOCK_KEY = "ON-Tunnel-Portable-Lock-v2-2026"
     private const val ITERATIONS = 210_000
     private const val COT_HEADER = "ON-TUNNEL-COT/1"
 
@@ -52,26 +59,63 @@ object ServerTransfer {
         JSONObject(text.trim()).optString("format") == LOCKED_FORMAT
     }.getOrDefault(false)
 
+    fun requiresPassword(text: String): Boolean = runCatching {
+        val root = JSONObject(text.trim())
+        root.optString("format") == LOCKED_FORMAT && root.optInt("version", -1) == VERSION
+    }.getOrDefault(false)
+
+    fun requiresPasswordCot(text: String): Boolean = runCatching {
+        val lines = text.trim().lineSequence().toList()
+        if (lines.firstOrNull() != COT_HEADER || lines.getOrNull(1) != "L") false
+        else {
+            val payload = String(Base64.decode(lines.drop(2).joinToString("").trim(),
+                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8)
+            requiresPassword(payload)
+        }
+    }.getOrDefault(false)
+
+    fun requiresPasswordUri(text: String): Boolean = runCatching {
+        val raw = text.trim()
+        val encoded = when {
+            raw.startsWith("ontunnel://l/", true) -> raw.substringAfter("ontunnel://l/").substringBefore('#')
+            raw.startsWith("ontunnel://locked/", true) -> raw.substringAfter("ontunnel://locked/").substringBefore('#')
+            else -> return@runCatching false
+        }
+        val payload = String(Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8)
+        requiresPassword(payload)
+    }.getOrDefault(false)
+
     fun importServers(text: String, password: String? = null, preserveLock: Boolean = false): List<ServerEntry> {
         val raw = text.trim()
         require(raw.isNotEmpty()) { "File is empty" }
         val root = JSONObject(raw)
         val format = root.optString("format")
         val body = if (format == LOCKED_FORMAT) {
-            require(!password.isNullOrEmpty()) { "Password is required for this locked file" }
             val version = root.optInt("version", -1)
-            require(version == VERSION) { "Unsupported locked file version" }
-            require(root.optString("kdf") == "PBKDF2-HMAC-SHA256") { "Unsupported encryption method" }
-            val iterations = root.optInt("iterations", ITERATIONS)
-            require(iterations in 100_000..1_000_000) { "Invalid encryption settings" }
-            val salt = Base64.decode(root.getString("salt"), Base64.DEFAULT)
-            val iv = Base64.decode(root.getString("iv"), Base64.DEFAULT)
-            val data = Base64.decode(root.getString("data"), Base64.DEFAULT)
-            require(salt.size == 16 && iv.size == 12) { "Invalid locked file" }
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, derive(password!!, salt, iterations), GCMParameterSpec(128, iv))
-            cipher.updateAAD("$LOCKED_FORMAT:$VERSION".toByteArray(Charsets.UTF_8))
-            String(cipher.doFinal(data), Charsets.UTF_8)
+            if (version == DEVICE_LOCKED_VERSION) {
+                require(root.optString("kdf") == "APP-SHARED-AES-256-GCM") { "Unsupported encryption method" }
+                val iv = Base64.decode(root.getString("iv"), Base64.DEFAULT)
+                val data = Base64.decode(root.getString("data"), Base64.DEFAULT)
+                require(iv.size == 12) { "Invalid locked file" }
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, deviceLockKey(), GCMParameterSpec(128, iv))
+                cipher.updateAAD("$LOCKED_FORMAT:$DEVICE_LOCKED_VERSION".toByteArray(Charsets.UTF_8))
+                gunzip(cipher.doFinal(data))
+            } else {
+                require(!password.isNullOrEmpty()) { "This older locked file requires its original password" }
+                require(version == VERSION) { "Unsupported locked file version" }
+                require(root.optString("kdf") == "PBKDF2-HMAC-SHA256") { "Unsupported encryption method" }
+                val iterations = root.optInt("iterations", ITERATIONS)
+                require(iterations in 100_000..1_000_000) { "Invalid encryption settings" }
+                val salt = Base64.decode(root.getString("salt"), Base64.DEFAULT)
+                val iv = Base64.decode(root.getString("iv"), Base64.DEFAULT)
+                val data = Base64.decode(root.getString("data"), Base64.DEFAULT)
+                require(salt.size == 16 && iv.size == 12) { "Invalid locked file" }
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, derive(password!!, salt, iterations), GCMParameterSpec(128, iv))
+                cipher.updateAAD("$LOCKED_FORMAT:$VERSION".toByteArray(Charsets.UTF_8))
+                String(cipher.doFinal(data), Charsets.UTF_8)
+            }
         } else raw
 
         val obj = JSONObject(body)
@@ -105,9 +149,8 @@ object ServerTransfer {
      */
     fun exportCot(entry: ServerEntry, noteHtml: String, locked: Boolean = false, password: String? = null): String {
         require(noteHtml.length <= 100_000) { "HTML note is too large" }
-        if (locked) require(!password.isNullOrEmpty() && password.length >= 6) { "Choose a password with at least 6 characters" }
         val portable = entry.copy(noteHtml = noteHtml, locked = locked, subscription = false)
-        val payload = export(listOf(portable), if (locked) password else null)
+        val payload = if (locked) exportDeviceLocked(listOf(portable)) else export(listOf(portable))
         val encoded = Base64.encodeToString(payload.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
         return COT_HEADER + "\n" + (if (locked) "L" else "U") + "\n" + encoded
     }
@@ -137,16 +180,16 @@ object ServerTransfer {
      * Base64 is encoding, not encryption: credentials remain recoverable.
      */
     fun isLockedUri(text: String): Boolean =
-        text.trim().startsWith("ontunnel://locked/", ignoreCase = true)
+        text.trim().startsWith("ontunnel://l/", ignoreCase = true) ||
+            text.trim().startsWith("ontunnel://locked/", ignoreCase = true)
 
     fun shareUri(entry: ServerEntry, locked: Boolean, password: String? = null): String {
         if (locked) {
-            require(!password.isNullOrEmpty() && password.length >= 6) { "Choose a password with at least 6 characters" }
             val portable = entry.copy(locked = true, subscription = false)
-            val encrypted = export(listOf(portable), password)
+            val encrypted = exportDeviceLocked(listOf(portable))
             val encoded = Base64.encodeToString(encrypted.toByteArray(Charsets.UTF_8),
                 Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-            return "ontunnel://locked/$encoded"
+            return "ontunnel://l/$encoded"
         }
         if (entry.type == ServerEntry.TYPE_V2RAY) {
             if (entry.uri.isNotBlank()) return entry.uri
@@ -180,9 +223,11 @@ object ServerTransfer {
     fun importText(text: String, password: String? = null): List<ServerEntry> {
         val raw = text.trim()
         if (isLockedUri(raw)) {
-            val encoded = raw.substringAfter("ontunnel://locked/", "").substringBefore('#').trim()
+            val encoded = when {
+                raw.startsWith("ontunnel://l/", true) -> raw.substringAfter("ontunnel://l/", "").substringBefore('#').trim()
+                else -> raw.substringAfter("ontunnel://locked/", "").substringBefore('#').trim()
+            }
             require(encoded.isNotBlank()) { "Locked URI has no encrypted data" }
-            require(!password.isNullOrEmpty()) { "Password is required for this locked URI" }
             val encrypted = String(Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8)
             require(isLockedFile(encrypted)) { "Invalid encrypted server URI" }
             return importServers(encrypted, password, preserveLock = true)
@@ -244,6 +289,42 @@ object ServerTransfer {
     private fun dec(value: String): String = try {
         java.net.URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")
     } catch (_: Exception) { value }
+
+
+    private fun exportDeviceLocked(entries: List<ServerEntry>): String {
+        require(entries.isNotEmpty()) { "There are no servers to export" }
+        val payload = JSONObject()
+            .put("format", FORMAT)
+            .put("version", VERSION)
+            .put("servers", JSONArray().also { a -> entries.forEach { a.put(it.toJson()) } })
+            .toString()
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, deviceLockKey(), GCMParameterSpec(128, iv))
+        cipher.updateAAD("$LOCKED_FORMAT:$DEVICE_LOCKED_VERSION".toByteArray(Charsets.UTF_8))
+        val encrypted = cipher.doFinal(gzip(payload))
+        return JSONObject()
+            .put("format", LOCKED_FORMAT)
+            .put("version", DEVICE_LOCKED_VERSION)
+            .put("kdf", "APP-SHARED-AES-256-GCM")
+            .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+            .put("data", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .toString()
+    }
+
+    private fun deviceLockKey(): SecretKeySpec {
+        val bytes = MessageDigest.getInstance("SHA-256").digest(DEVICE_LOCK_KEY.toByteArray(Charsets.UTF_8))
+        return SecretKeySpec(bytes, "AES")
+    }
+
+    private fun gzip(value: String): ByteArray {
+        val output = ByteArrayOutputStream()
+        GZIPOutputStream(output).use { it.write(value.toByteArray(Charsets.UTF_8)) }
+        return output.toByteArray()
+    }
+
+    private fun gunzip(value: ByteArray): String =
+        GZIPInputStream(ByteArrayInputStream(value)).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
     /** PBKDF2-HMAC-SHA256 implemented with Mac for Android API 24 compatibility. */
     private fun derive(password: String, salt: ByteArray, iterations: Int): SecretKeySpec {
