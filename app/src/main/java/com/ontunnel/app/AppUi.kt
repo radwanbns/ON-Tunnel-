@@ -475,8 +475,7 @@ internal fun ONTunnelApp(
     var pendingShareEntry by remember { mutableStateOf<ServerEntry?>(null) }
     var pendingCotExportEntry by remember { mutableStateOf<ServerEntry?>(null) }
     var cotExportEntry by remember { mutableStateOf<ServerEntry?>(null) }
-    var cotNoteInput by remember { mutableStateOf("") }
-    var cotLockEnabled by remember { mutableStateOf(false) }
+        var cotLockEnabled by remember { mutableStateOf(false) }
     var cotExportText by remember { mutableStateOf<String?>(null) }
 
     var dnsMode by remember { mutableStateOf(store.dnsMode) }
@@ -629,7 +628,7 @@ internal fun ONTunnelApp(
         message("Imported ${fresh.size} server(s)")
     }
 
-    fun beginCotImport(text: String) {
+    fun beginOtImport(text: String) {
         if (ServerTransfer.requiresPasswordCot(text)) {
             pendingImportText = text
             passwordInput = ""
@@ -637,7 +636,7 @@ internal fun ONTunnelApp(
             return
         }
         try { addImported(listOf(ServerTransfer.importCot(text))) }
-        catch (e: Exception) { message(e.message ?: "Could not import .cot server") }
+        catch (e: Exception) { message(e.message ?: "Could not import .ot server") }
     }
 
     fun shareServerUri(entry: ServerEntry, locked: Boolean) {
@@ -663,8 +662,8 @@ internal fun ONTunnelApp(
                 return
             }
             when {
-                ServerTransfer.isCotFile(text) -> {
-                    beginCotImport(text)
+                ServerTransfer.isOtFile(text) -> {
+                    beginOtImport(text)
                 }
                 OvpnConfigTools.looksLikeOvpn(text) -> {
                     openOvpnEditorFromText(text)
@@ -704,6 +703,8 @@ internal fun ONTunnelApp(
                 val text = if (uri.scheme.equals("ontunnel", ignoreCase = true)) {
                     uri.toString()
                 } else {
+                    val fileName = displayName(context, uri).orEmpty()
+                    require(fileName.endsWith(".ot", ignoreCase = true)) { "Only .ot server files are supported" }
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Cannot read file")
                     if (bytes.size > 5_000_000) error("Server file is too large")
                     String(bytes, Charsets.UTF_8)
@@ -745,6 +746,8 @@ internal fun ONTunnelApp(
 
     val serverFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) try {
+            val fileName = displayName(context, uri).orEmpty()
+            require(fileName.endsWith(".ot", ignoreCase = true)) { "Only .ot server files are supported" }
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Cannot read file")
             if (bytes.size > 5_000_000) error("Server file is too large")
             val text = String(bytes, Charsets.UTF_8)
@@ -1046,7 +1049,7 @@ internal fun ONTunnelApp(
                                             DropdownMenuItem(
                                                 text = { Text("Import server file") },
                                                 leadingIcon = { Icon(Icons.Default.FolderOpen, null) },
-                                                onClick = { menuOpen = false; serverFilePicker.launch(arrayOf("*/*")) }
+                                                onClick = { menuOpen = false; serverFilePicker.launch(arrayOf("application/vnd.ontunnel.ot")) }
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Export a server (.ot)") },
@@ -1129,7 +1132,7 @@ internal fun ONTunnelApp(
                             onEdit = ::openEditor,
                             onShareUri = ::shareServerUri,
                             onShareJson = ::shareServerJson,
-                            onExportCot = { entry -> cotExportEntry = entry; cotNoteInput = ""; cotLockEnabled = false },
+                            onExportCot = { entry -> cotExportEntry = entry; cotLockEnabled = false },
                             onDuplicate = { entry ->
                                 val duplicate = entry.copy(id = java.util.UUID.randomUUID().toString(), name = entry.name + " (Copy)")
                                 saveServers(servers + duplicate)
@@ -1337,18 +1340,6 @@ internal fun ONTunnelApp(
                     title = { Text("Export server as .ot", color = TextMain, fontWeight = FontWeight.Bold) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                "Add an optional HTML note. It will appear with this server after import. Links in the note can be opened.",
-                                color = TextMuted,
-                                fontSize = 13.sp
-                            )
-                            OutlinedTextField(
-                                value = cotNoteInput,
-                                onValueChange = { cotNoteInput = it },
-                                label = { Text("HTML note") },
-                                placeholder = { Text(SecureStrings.exampleNoteHtml) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 220.dp)
-                            )
                             Text("File protection", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (cotLockEnabled) {
@@ -1373,7 +1364,7 @@ internal fun ONTunnelApp(
                         TextButton(onClick = {
                             try {
                                 val entry = cotExportEntry ?: error("No server selected")
-                                cotExportText = ServerTransfer.exportCot(entry, cotNoteInput, cotLockEnabled)
+                                cotExportText = ServerTransfer.exportOt(entry, cotLockEnabled)
                                 val safeName = entry.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
                                     .trim('_').ifBlank { "ON-Tunnel-server" }
                                 cotExportPicker.launch("$safeName.ot")
@@ -1441,10 +1432,10 @@ internal fun ONTunnelApp(
                                     }
                                     "export_cot" -> {
                                         val entry = pendingCotExportEntry ?: error("No server selected")
-                                        cotExportText = ServerTransfer.exportCot(entry, cotNoteInput, true, passwordInput)
+                                        cotExportText = ServerTransfer.exportOt(entry, true)
                                         val safeName = entry.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
                                             .trim('_').ifBlank { "ON-Tunnel-server" }
-                                        cotExportPicker.launch("$safeName.cot")
+                                        cotExportPicker.launch("$safeName.ot")
                                         pendingCotExportEntry = null
                                     }
                                     else -> {
@@ -2942,7 +2933,7 @@ private fun ServerCard(
                 )
             }
             DropdownMenuItem(
-                text = { Text("Copy server URI") },
+                text = { Text(if (entry.locked) "Copy locked URI" else "Copy server URI") },
                 leadingIcon = { Icon(Icons.Default.Link, null) },
                 onClick = { actionsOpen = false; onShareUri(entry.locked) }
             )
@@ -2953,7 +2944,7 @@ private fun ServerCard(
             )
             if (!entry.locked && !entry.subscription) {
                 DropdownMenuItem(
-                    text = { Text("Export server (.cot)") },
+                    text = { Text("Export server (.ot)") },
                     leadingIcon = { Icon(Icons.Default.FileDownload, null) },
                     onClick = { actionsOpen = false; onExportCot() }
                 )
