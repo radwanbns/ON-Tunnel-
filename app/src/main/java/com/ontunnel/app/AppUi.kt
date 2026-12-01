@@ -204,7 +204,6 @@ private const val ADSTERRA_PUBLISHER_SITE = "https://config-download.blogspot.co
 // Banner HTML loaded with the publisher site as baseURL (origin/referrer for Adsterra).
 private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="referrer" content="origin"><style>html,body{margin:0;padding:0;width:728px;height:90px;overflow:hidden;background:__ONTUNNEL_AD_BG__}body{position:absolute;top:0;left:0;transform-origin:top left}iframe{border:0!important;display:block!important;width:728px!important;height:90px!important;max-width:none!important}</style></head><body><script>(function(){function fit(){var s=Math.min(1,window.innerWidth/728);document.body.style.transform='scale('+s+')';}fit();window.addEventListener('resize',fit);var observer=new MutationObserver(function(){document.querySelectorAll('iframe').forEach(function(frame){frame.style.setProperty('width','728px','important');frame.style.setProperty('height','90px','important');frame.style.setProperty('max-width','none','important');});});observer.observe(document.body,{childList:true,subtree:true});})();</script><script>window.atOptions={'key':'674b48e6ee7672b204df0a7bd238fd7b','format':'iframe','height':90,'width':728,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/674b48e6ee7672b204df0a7bd238fd7b"></script></body></html>"""
 
-private const val ONTUNNEL_NATIVE_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="referrer" content="origin"><style>html,body{margin:0;padding:0;width:100%;min-height:100%;overflow-x:hidden;overflow-y:auto;background:__ONTUNNEL_AD_BG__}body{height:auto;background:__ONTUNNEL_AD_BG__}#container-a616c9d9b5d3661c6ceb8d6d3c67bf0b{width:100%;min-height:280px;height:auto;background:__ONTUNNEL_AD_BG__}</style></head><body><script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/a616c9d9b5d3661c6ceb8d6d3c67bf0b"></script><div id="container-a616c9d9b5d3661c6ceb8d6d3c67bf0b"></div></body></html>"""
 
 private const val ONTUNNEL_SMARTLINK = "https://asiafilm.org/4/7b0958aa0beec71b026e4ee5b017f0c5"
 
@@ -243,8 +242,6 @@ private fun AdWebView(
     url: String? = null,
     baseUrl: String = "https://bellnewyork.org/",
     openClickedLinksExternally: Boolean = false,
-    injectNativeAd: Boolean = false,
-    onAdVisibilityChanged: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
     // Keep the native WebView canvas and the publisher document aligned with
@@ -256,7 +253,6 @@ private fun AdWebView(
         modifier = modifier.background(if (Pal.dark) Bg else Color.White),
         factory = {
             WebView(context).apply {
-                if (injectNativeAd) visibility = android.view.View.INVISIBLE
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
@@ -288,36 +284,6 @@ private fun AdWebView(
                                     "if(document.body)document.body.style.backgroundColor='$adBackground';})()",
                                 null
                             )
-                        }
-                        if (injectNativeAd && view != null) {
-                            view.evaluateJavascript(
-                                """(function() {
-                                    if (!document.body) return 'no-body';
-                                    document.documentElement.style.cssText =
-                                        'margin:0;padding:0;width:100%;background:$adBackground;overflow-x:hidden;';
-                                    document.body.innerHTML = '';
-                                    document.body.style.cssText =
-                                        'margin:0;padding:0;width:100%;min-height:280px;background:$adBackground;overflow-x:hidden;';
-                                    var slotId = 'container-a616c9d9b5d3661c6ceb8d6d3c67bf0b';
-                                    if (!document.getElementById(slotId)) {
-                                        var slot = document.createElement('div');
-                                        slot.id = slotId;
-                                        slot.style.cssText = 'display:block;width:100%;min-height:280px;height:auto;margin:0;padding:0;background:$adBackground;';
-                                        document.body.appendChild(slot);
-                                    }
-                                    if (!document.getElementById('ontunnel-native-ad-script')) {
-                                        var script = document.createElement('script');
-                                        script.id = 'ontunnel-native-ad-script';
-                                        script.async = true;
-                                        script.setAttribute('data-cfasync', 'false');
-                                        script.src = 'https://bellnewyork.org/21/a616c9d9b5d3661c6ceb8d6d3c67bf0b';
-                                        document.body.appendChild(script);
-                                    }
-                                    return 'native-ad-injected';
-                                })();""".trimIndent()
-                            ) {
-                                view.visibility = android.view.View.VISIBLE
-                            }
                         }
                     }
 
@@ -357,56 +323,6 @@ private fun AdWebView(
     )
 }
 
-
-@Composable
-private fun HomeAdPlacements() {
-    // Load the Native ad document directly with the approved publisher origin.
-    // Do not first load the Blogger page and then erase its DOM: that can cancel
-    // scripts, leave the WebView invisible, or prevent the Native slot rendering.
-    AdWebView(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(300.dp)
-            .padding(vertical = 8.dp),
-        html = ONTUNNEL_NATIVE_HTML,
-        baseUrl = ADSTERRA_PUBLISHER_SITE,
-        openClickedLinksExternally = true
-    )
-}
-
-@Composable
-private fun NativeLaunchAdDialog(onDismiss: () -> Unit) {
-    // Keep the launch ad open until the user explicitly taps the X button.
-    BackHandler(onBack = { })
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = { },
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            shape = RoundedCornerShape(0.dp),
-            color = SurfaceC
-        ) {
-            Column(Modifier.fillMaxSize().padding(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Advertisement", color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close advertisement", tint = TextMain)
-                    }
-                }
-                AdWebView(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    html = ONTUNNEL_NATIVE_HTML,
-                    baseUrl = ADSTERRA_PUBLISHER_SITE,
-                    openClickedLinksExternally = true
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun SmartLinkAdDialog(onDismiss: () -> Unit) {
@@ -485,7 +401,6 @@ internal fun ONTunnelApp(
     var showServerPicker by remember { mutableStateOf(false) }
     val internetAvailable = rememberInternetAvailable()
     var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
-    var showHomeNativeAd by remember { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<EditorTarget?>(null) }
@@ -824,27 +739,6 @@ internal fun ONTunnelApp(
         if (status == VpnStatus.Connected || (status == VpnStatus.Connecting && statusDetail != null)) { onDisconnect(); return }
         val sel = servers.firstOrNull { it.id == selectedId }
         if (sel == null) message("Please select a server first") else onConnect(sel)
-    }
-
-    // Native ad is shown only while the Home tab is visible.
-    // First display waits 30 seconds; later displays have a 2-minute cooldown.
-    LaunchedEffect(currentTab, internetAvailable) {
-        showHomeNativeAd = false
-        if (currentTab == "HOME" && internetAvailable) {
-            val adPrefs = context.getSharedPreferences("ontunnel_ad_limits", Context.MODE_PRIVATE)
-            val lastShown = adPrefs.getLong("native_home_last_shown", 0L)
-            val now = System.currentTimeMillis()
-            val waitMs = if (lastShown == 0L) {
-                30_000L
-            } else {
-                (120_000L - (now - lastShown)).coerceAtLeast(0L)
-            }
-            if (waitMs > 0L) delay(waitMs)
-            if (currentTab == "HOME" && internetAvailable) {
-                adPrefs.edit().putLong("native_home_last_shown", System.currentTimeMillis()).apply()
-                showHomeNativeAd = true
-            }
-        }
     }
 
     // Show the connection SmartLink at most once every 30 minutes,
@@ -1193,8 +1087,7 @@ internal fun ONTunnelApp(
                             onRandom = ::selectRandom,
                             onRefresh = { runUpdate(auto = false) },
                             onAdd = { showAddSheet = true },
-                            serverManagementOnly = true,
-                            showNativeAd = showHomeNativeAd
+                            serverManagementOnly = true
                         )
                     }
                 }
@@ -2652,8 +2545,7 @@ private fun HomeServersScreen(
     onRandom: () -> Unit,
     onRefresh: () -> Unit,
     onAdd: () -> Unit,
-    serverManagementOnly: Boolean = false,
-    showNativeAd: Boolean = false
+    serverManagementOnly: Boolean = false
 ) {
     val elapsed = rememberElapsed(status)
     val scope = rememberCoroutineScope()
@@ -2830,11 +2722,6 @@ private fun HomeServersScreen(
                         onDuplicate = { onDuplicate(entry) },
                         onDelete = { onDelete(entry) }
                     )
-                }
-            }
-            if (showNativeAd && serverManagementOnly) {
-                item(key = "home_native_ad") {
-                    HomeAdPlacements()
                 }
             }
         }
