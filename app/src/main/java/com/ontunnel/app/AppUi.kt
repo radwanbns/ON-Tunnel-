@@ -462,7 +462,6 @@ internal fun ONTunnelApp(
     val internetAvailable = rememberInternetAvailable()
     var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
     var showNativeLaunchAd by rememberSaveable { mutableStateOf(true) }
-    var smartLinkShownThisConnection by rememberSaveable { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<EditorTarget?>(null) }
@@ -790,12 +789,18 @@ internal fun ONTunnelApp(
         if (sel == null) message("Please select a server first") else onConnect(sel)
     }
 
+    // Show the connection SmartLink at most once every 30 minutes,
+    // even when the user disconnects or switches servers repeatedly.
     LaunchedEffect(status) {
-        if (status == VpnStatus.Connected && !smartLinkShownThisConnection) {
-            smartLinkShownThisConnection = true
-            showSmartLinkAd = true
-        } else if (status == VpnStatus.Disconnected) {
-            smartLinkShownThisConnection = false
+        if (status == VpnStatus.Connected && !showSmartLinkAd) {
+            val adPrefs = context.getSharedPreferences("ontunnel_ad_limits", Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val lastShown = adPrefs.getLong("smartlink_last_shown", 0L)
+            val cooldownMs = 30L * 60L * 1000L
+            if (now - lastShown >= cooldownMs) {
+                adPrefs.edit().putLong("smartlink_last_shown", now).apply()
+                showSmartLinkAd = true
+            }
         }
     }
 
