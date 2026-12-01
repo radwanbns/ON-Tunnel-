@@ -2697,6 +2697,14 @@ private fun ServerCard(
         else -> TextMuted.copy(alpha = 0.14f)
     }
     val flagAndTitle = remember(entry.name) { splitFlag(entry.name) }
+    var showFailedStatus by remember(entry.id) { mutableStateOf(false) }
+    LaunchedEffect(failed, ping) {
+        showFailedStatus = failed || ping == -1 || (ping != null && ping < 0)
+        if (showFailedStatus) {
+            delay(3000)
+            showFailedStatus = false
+        }
+    }
 
     Box(
         Modifier.fillMaxWidth().combinedClickable(
@@ -2751,13 +2759,13 @@ private fun ServerCard(
                 )
             }
             // GitHub subscription servers are read-only; selection is shown only by the check mark.
-            if (testing || (selected && (connecting || connected || failed || ping != null))) {
+            if (testing || (selected && (connecting || connected || showFailedStatus || (ping != null && ping > 0)))) {
                     Spacer(Modifier.width(6.dp))
                     Text(
                         when {
                             testing || connecting -> "Testing"
                             connected -> "Connected"
-                            failed || ping == -1 || (ping != null && ping < 0) -> "Failed"
+                            showFailedStatus -> "Failed"
                             ping != null && ping > 0 -> "Connected"
                             else -> "Failed"
                         },
