@@ -593,6 +593,7 @@ internal fun ONTunnelApp(
                 } else if (!auto) {
                     // Preserve a normal status message when the downloaded list is unchanged.
                     message("Update Success")
+                    message("Servers are already up to date")
                 }
             }.onFailure { e ->
                 if (!auto) message("Update failed: ${e.message}")
