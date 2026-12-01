@@ -1800,7 +1800,7 @@ private fun ConnectHero(
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Public, null, tint = Accent, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.Dns, null, tint = Accent, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
             Text(
                 serverName ?: "No server selected",
@@ -2437,7 +2437,7 @@ private fun SelectedServerCard(selected: ServerEntry?, onClick: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             if (flagAndTitle.first.isNotEmpty()) Text(flagAndTitle.first, fontSize = 24.sp)
-            else Icon(Icons.Default.Public, null, tint = Accent, modifier = Modifier.size(24.dp))
+            else Icon(Icons.Default.Dns, null, tint = Accent, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -2724,7 +2724,7 @@ private fun ServerCard(
                     when {
                         entry.isSsh -> Icons.Default.VpnKey
                         entry.isOpenVpn -> Icons.Default.Shield
-                        else -> Icons.Default.Public
+                        else -> Icons.Default.Dns
                     },
                     contentDescription = "Server type",
                     tint = if (connected) GreenOk else Accent,
