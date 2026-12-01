@@ -13,6 +13,10 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
 import android.widget.Toast
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.MobileAds
 import android.text.Html
 import android.text.method.LinkMovementMethod
 import android.widget.TextView
@@ -326,6 +330,25 @@ private fun AdWebView(
                 webChromeClient = WebChromeClient()
                 if (url != null) loadUrl(url)
                 else loadDataWithBaseURL(baseUrl, html.orEmpty(), "text/html", "UTF-8", null)
+            }
+        },
+        update = { }
+    )
+}
+
+@Composable
+private fun AdMobTestBanner() {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        MobileAds.initialize(context) {}
+    }
+    AndroidView(
+        modifier = Modifier.fillMaxWidth().height(50.dp),
+        factory = { viewContext ->
+            AdView(viewContext).apply {
+                adUnitId = "ca-app-pub-3940256099942544/6300978111"
+                setAdSize(AdSize.BANNER)
+                loadAd(AdRequest.Builder().build())
             }
         },
         update = { }
@@ -2644,6 +2667,12 @@ private fun HomeServersScreen(
                             ErrorCard(error, onDismissError)
                         }
                     }
+                }
+            }
+            // Official Google test banner, shown above the server cards.
+            item(key = "admob_test_banner") {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    AdMobTestBanner()
                 }
             }
             // 4+ — servers
