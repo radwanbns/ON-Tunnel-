@@ -629,7 +629,7 @@ internal fun ONTunnelApp(
     }
 
     fun beginCotImport(text: String) {
-        if (ServerTransfer.isLockedCotFile(text)) {
+        if (ServerTransfer.requiresPasswordCot(text)) {
             pendingImportText = text
             passwordInput = ""
             passwordPurpose = "import_cot"
@@ -640,16 +640,11 @@ internal fun ONTunnelApp(
     }
 
     fun shareServerUri(entry: ServerEntry, locked: Boolean) {
-        if (locked) {
-            pendingShareEntry = entry
-            passwordInput = ""
-            passwordPurpose = "export_uri"
-            return
-        }
         try {
+            val uri = ServerTransfer.shareUri(entry, locked)
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("URI", ServerTransfer.shareUri(entry, false)))
-            Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+            cm.setPrimaryClip(ClipData.newPlainText("URI", uri))
+            Toast.makeText(context, if (locked) "Encrypted locked URI copied" else "Copied to clipboard", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) { message(e.message ?: "This server cannot be copied as URI") }
     }
 
@@ -674,14 +669,18 @@ internal fun ONTunnelApp(
                     openOvpnEditorFromText(text)
                 }
                 ServerTransfer.isLockedUri(text) -> {
-                    pendingImportText = text
-                    passwordInput = ""
-                    passwordPurpose = "import_uri"
+                    if (ServerTransfer.requiresPasswordUri(text)) {
+                        pendingImportText = text
+                        passwordInput = ""
+                        passwordPurpose = "import_uri"
+                    } else addImported(ServerTransfer.importText(text))
                 }
                 ServerTransfer.isLockedFile(text) -> {
-                    pendingImportText = text
-                    passwordInput = ""
-                    passwordPurpose = "import_file"
+                    if (ServerTransfer.requiresPassword(text)) {
+                        pendingImportText = text
+                        passwordInput = ""
+                        passwordPurpose = "import_file"
+                    } else addImported(ServerTransfer.importServers(text, preserveLock = true))
                 }
                 else -> {
                     val imported = ServerTransfer.importText(text)
@@ -713,13 +712,17 @@ internal fun ONTunnelApp(
                 } else if (OvpnConfigTools.looksLikeOvpn(text)) {
                     openOvpnEditorFromText(text, displayName(context, uri)?.substringBeforeLast('.'))
                 } else if (ServerTransfer.isLockedUri(text)) {
-                    pendingImportText = text
-                    passwordInput = ""
-                    passwordPurpose = "import_uri"
+                    if (ServerTransfer.requiresPasswordUri(text)) {
+                        pendingImportText = text
+                        passwordInput = ""
+                        passwordPurpose = "import_uri"
+                    } else addImported(ServerTransfer.importText(text))
                 } else if (ServerTransfer.isLockedFile(text)) {
-                    pendingImportText = text
-                    passwordInput = ""
-                    passwordPurpose = "import_file"
+                    if (ServerTransfer.requiresPassword(text)) {
+                        pendingImportText = text
+                        passwordInput = ""
+                        passwordPurpose = "import_file"
+                    } else addImported(ServerTransfer.importServers(text, preserveLock = true))
                 } else addImported(ServerTransfer.importText(text))
             } catch (e: Exception) { message(e.message ?: "Could not open server file") }
             finally { onIncomingFileHandled() }
@@ -749,13 +752,17 @@ internal fun ONTunnelApp(
             } else if (OvpnConfigTools.looksLikeOvpn(text)) {
                 openOvpnEditorFromText(text, displayName(context, uri)?.substringBeforeLast('.'))
             } else if (ServerTransfer.isLockedUri(text)) {
-                pendingImportText = text
-                passwordInput = ""
-                passwordPurpose = "import_uri"
+                if (ServerTransfer.requiresPasswordUri(text)) {
+                    pendingImportText = text
+                    passwordInput = ""
+                    passwordPurpose = "import_uri"
+                } else addImported(ServerTransfer.importText(text))
             } else if (ServerTransfer.isLockedFile(text)) {
-                pendingImportText = text
-                passwordInput = ""
-                passwordPurpose = "import_file"
+                if (ServerTransfer.requiresPassword(text)) {
+                    pendingImportText = text
+                    passwordInput = ""
+                    passwordPurpose = "import_file"
+                } else addImported(ServerTransfer.importServers(text, preserveLock = true))
             } else addImported(ServerTransfer.importText(text))
         } catch (e: Exception) { message(e.message ?: "Could not import server file") }
     }
@@ -1276,14 +1283,18 @@ internal fun ONTunnelApp(
                                 Toast.makeText(context, e.message ?: "Invalid .cot file", Toast.LENGTH_LONG).show()
                             }
                         } else if (ServerTransfer.isLockedUri(text)) {
-                            pendingImportText = text
-                            passwordInput = ""
-                            passwordPurpose = "import_uri"
+                            if (ServerTransfer.requiresPasswordUri(text)) {
+                                pendingImportText = text
+                                passwordInput = ""
+                                passwordPurpose = "import_uri"
+                            } else addImported(ServerTransfer.importText(text))
                             showPaste = false
                         } else if (ServerTransfer.isLockedFile(text)) {
-                            pendingImportText = text
-                            passwordInput = ""
-                            passwordPurpose = "import_file"
+                            if (ServerTransfer.requiresPassword(text)) {
+                                pendingImportText = text
+                                passwordInput = ""
+                                passwordPurpose = "import_file"
+                            } else addImported(ServerTransfer.importServers(text, preserveLock = true))
                             showPaste = false
                         } else {
                             try {
@@ -1360,18 +1371,11 @@ internal fun ONTunnelApp(
                         TextButton(onClick = {
                             try {
                                 val entry = cotExportEntry ?: error("No server selected")
-                                if (cotLockEnabled) {
-                                    pendingCotExportEntry = entry
-                                    passwordInput = ""
-                                    passwordPurpose = "export_cot"
-                                    cotExportEntry = null
-                                } else {
-                                    cotExportText = ServerTransfer.exportCot(entry, cotNoteInput, false)
-                                    val safeName = entry.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                                        .trim('_').ifBlank { "ON-Tunnel-server" }
-                                    cotExportPicker.launch("$safeName.cot")
-                                    cotExportEntry = null
-                                }
+                                cotExportText = ServerTransfer.exportCot(entry, cotNoteInput, cotLockEnabled)
+                                val safeName = entry.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                                    .trim('_').ifBlank { "ON-Tunnel-server" }
+                                cotExportPicker.launch("$safeName.cot")
+                                cotExportEntry = null
                             } catch (e: Exception) {
                                 message(e.message ?: "Export failed")
                             }
