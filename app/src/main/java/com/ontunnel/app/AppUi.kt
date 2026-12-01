@@ -201,9 +201,9 @@ private fun ServerPickerDialog(
 private const val ADSTERRA_PUBLISHER_SITE = "https://config-download.blogspot.com/"
 
 // Banner HTML loaded with the publisher site as baseURL (origin/referrer for Adsterra).
-private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="referrer" content="origin"><style>html,body{margin:0;padding:0;width:728px;height:90px;overflow:hidden;background:transparent}body{position:absolute;top:0;left:0;transform-origin:top left}iframe{border:0!important;display:block!important;width:728px!important;height:90px!important;max-width:none!important}</style></head><body><script>(function(){function fit(){var s=Math.min(1,window.innerWidth/728);document.body.style.transform='scale('+s+')';}fit();window.addEventListener('resize',fit);var observer=new MutationObserver(function(){document.querySelectorAll('iframe').forEach(function(frame){frame.style.setProperty('width','728px','important');frame.style.setProperty('height','90px','important');frame.style.setProperty('max-width','none','important');});});observer.observe(document.body,{childList:true,subtree:true});})();</script><script>window.atOptions={'key':'674b48e6ee7672b204df0a7bd238fd7b','format':'iframe','height':90,'width':728,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/674b48e6ee7672b204df0a7bd238fd7b"></script></body></html>"""
+private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="referrer" content="origin"><style>html,body{margin:0;padding:0;width:728px;height:90px;overflow:hidden;background:__ONTUNNEL_AD_BG__}body{position:absolute;top:0;left:0;transform-origin:top left}iframe{border:0!important;display:block!important;width:728px!important;height:90px!important;max-width:none!important}</style></head><body><script>(function(){function fit(){var s=Math.min(1,window.innerWidth/728);document.body.style.transform='scale('+s+')';}fit();window.addEventListener('resize',fit);var observer=new MutationObserver(function(){document.querySelectorAll('iframe').forEach(function(frame){frame.style.setProperty('width','728px','important');frame.style.setProperty('height','90px','important');frame.style.setProperty('max-width','none','important');});});observer.observe(document.body,{childList:true,subtree:true});})();</script><script>window.atOptions={'key':'674b48e6ee7672b204df0a7bd238fd7b','format':'iframe','height':90,'width':728,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/674b48e6ee7672b204df0a7bd238fd7b"></script></body></html>"""
 
-private const val ONTUNNEL_NATIVE_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="referrer" content="origin"><style>html,body{margin:0;padding:0;width:100%;min-height:100%;overflow-x:hidden;overflow-y:auto;background:transparent}body{height:auto}#container-a616c9d9b5d3661c6ceb8d6d3c67bf0b{width:100%;min-height:280px;height:auto}</style></head><body><script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/a616c9d9b5d3661c6ceb8d6d3c67bf0b"></script><div id="container-a616c9d9b5d3661c6ceb8d6d3c67bf0b"></div></body></html>"""
+private const val ONTUNNEL_NATIVE_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="referrer" content="origin"><style>html,body{margin:0;padding:0;width:100%;min-height:100%;overflow-x:hidden;overflow-y:auto;background:__ONTUNNEL_AD_BG__}body{height:auto;background:__ONTUNNEL_AD_BG__}#container-a616c9d9b5d3661c6ceb8d6d3c67bf0b{width:100%;min-height:280px;height:auto;background:__ONTUNNEL_AD_BG__}</style></head><body><script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/a616c9d9b5d3661c6ceb8d6d3c67bf0b"></script><div id="container-a616c9d9b5d3661c6ceb8d6d3c67bf0b"></div></body></html>"""
 
 private const val ONTUNNEL_SMARTLINK = "https://asiafilm.org/4/7b0958aa0beec71b026e4ee5b017f0c5"
 
@@ -246,8 +246,13 @@ private fun AdWebView(
     onAdVisibilityChanged: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    // Keep the native WebView canvas and the publisher document aligned with
+    // the currently selected ON Tunnel theme (including after theme changes).
+    val adBackground = if (Pal.dark) "#0A0E1A" else "#FFFFFF"
+    val adBackgroundInt = if (Pal.dark) android.graphics.Color.rgb(10, 14, 26)
+        else android.graphics.Color.WHITE
     AndroidView(
-        modifier = modifier,
+        modifier = modifier.background(if (Pal.dark) Bg else Color.White),
         factory = {
             WebView(context).apply {
                 if (injectNativeAd) visibility = android.view.View.INVISIBLE
@@ -269,13 +274,18 @@ private fun AdWebView(
                 isVerticalScrollBarEnabled = false
                 isHorizontalScrollBarEnabled = false
                 overScrollMode = android.view.View.OVER_SCROLL_NEVER
-                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                setBackgroundColor(adBackgroundInt)
                 // Native ads need a real, network-loaded publisher origin. Loading
                 // generated HTML with loadDataWithBaseURL can result in an empty
                 // Native slot in Android WebView even when the same code works on Blogger.
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                         super.onPageFinished(view, finishedUrl)
+                        view?.evaluateJavascript(
+                            "(function(){document.documentElement.style.backgroundColor='$adBackground';" +
+                                "if(document.body)document.body.style.backgroundColor='$adBackground';})()",
+                            null
+                        )
                         if (injectNativeAd && view != null) {
                             view.evaluateJavascript(
                                 """(function() {
@@ -328,10 +338,17 @@ private fun AdWebView(
                 }
                 webChromeClient = WebChromeClient()
                 if (url != null) loadUrl(url)
-                else loadDataWithBaseURL(baseUrl, html.orEmpty(), "text/html", "UTF-8", null)
+                else loadDataWithBaseURL(baseUrl, html.orEmpty().replace("__ONTUNNEL_AD_BG__", adBackground), "text/html", "UTF-8", null)
             }
         },
-        update = { }
+        update = { view ->
+            view.setBackgroundColor(adBackgroundInt)
+            view.evaluateJavascript(
+                "(function(){document.documentElement.style.backgroundColor='$adBackground';" +
+                    "if(document.body)document.body.style.backgroundColor='$adBackground';})()",
+                null
+            )
+        }
     )
 }
 
