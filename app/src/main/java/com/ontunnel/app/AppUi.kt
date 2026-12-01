@@ -941,6 +941,7 @@ internal fun ONTunnelApp(
                     )
                 ) {
                     Scaffold(
+                        modifier = Modifier.nestedScroll(pinnedTopBarBehavior.nestedScrollConnection),
                         containerColor = Color.Transparent,
                         snackbarHost = {
                             SnackbarHost(
@@ -2937,6 +2938,13 @@ private fun ServerCard(
                 leadingIcon = { Icon(Icons.Default.Link, null) },
                 onClick = { actionsOpen = false; onShareUri(entry.locked) }
             )
+            if (!entry.locked) {
+                DropdownMenuItem(
+                    text = { Text("Copy locked URI") },
+                    leadingIcon = { Icon(Icons.Default.Lock, null) },
+                    onClick = { actionsOpen = false; onShareUri(true) }
+                )
+            }
             DropdownMenuItem(
                 text = { Text("Copy server JSON") },
                 leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
