@@ -483,8 +483,7 @@ internal fun ONTunnelApp(
     var customDns by remember { mutableStateOf(store.customDns) }
 
     var themeMode by remember { mutableStateOf(store.themeMode) }
-    val systemDark = isSystemInDarkTheme()
-    val dark = when (themeMode) { "light" -> false; "dark" -> true; else -> systemDark }
+    val dark = when (themeMode) { "light" -> false; "dark" -> true; else -> false }
     Pal.dark = dark
     SideEffect {
         (context as? Activity)?.window?.let { w ->
