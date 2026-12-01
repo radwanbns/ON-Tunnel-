@@ -454,7 +454,7 @@ internal fun ONTunnelApp(
     var servers by remember { mutableStateOf(store.load()) }
     var selectedId by remember { mutableStateOf(store.selectedId) }
     var isUpdating by remember { mutableStateOf(false) }
-    var showUpdateSuccessDialog by remember { mutableStateOf(false) }
+    var updateSuccessBanner by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var currentTab by rememberSaveable { mutableStateOf("HOME") }
     var showAddSheet by remember { mutableStateOf(false) }
@@ -590,7 +590,7 @@ internal fun ONTunnelApp(
                     // Show success only when the subscription actually adds, changes,
                     // or removes at least one server. This also covers background refreshes
                     // while the app UI is currently visible.
-                    showUpdateSuccessDialog = true
+                    updateSuccessBanner = true
                 } else if (!auto) {
                     // Preserve a normal status message when the downloaded list is unchanged.
                     message("Servers are already up to date")
@@ -1424,48 +1424,41 @@ internal fun ONTunnelApp(
                 )
             }
 
-            if (showUpdateSuccessDialog) {
-                AlertDialog(
-                    onDismissRequest = { showUpdateSuccessDialog = false },
-                    containerColor = SurfaceC,
-                    shape = RoundedCornerShape(24.dp),
-                    icon = {
-                        Box(
-                            Modifier.size(52.dp).clip(CircleShape)
-                                .background(GreenOk.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = GreenOk,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    },
-                    title = {
+
+            // Xray Tunnel-style success banner: bottom-center, not a dialog.
+            if (currentTab == "HOME" && updateSuccessBanner) {
+                LaunchedEffect(updateSuccessBanner) {
+                    delay(2500L)
+                    updateSuccessBanner = false
+                }
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 14.dp)
+                        .height(54.dp),
+                    shape = RoundedCornerShape(17.dp),
+                    color = GreenOk,
+                    shadowElevation = 4.dp,
+                    contentColor = Color.White
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp)
+                        )
                         Text(
                             "Update Success",
-                            color = TextMain,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp,
+                            letterSpacing = 0.5.sp
                         )
-                    },
-                    text = {
-                        Text(
-                            "Your server list has been updated successfully.",
-                            color = TextMuted,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { showUpdateSuccessDialog = false }) {
-                            Text("OK", color = Accent, fontWeight = FontWeight.Bold)
-                        }
                     }
-                )
+                }
             }
 
             if (confirmDeleteAll) {
