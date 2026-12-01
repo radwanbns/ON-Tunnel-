@@ -312,18 +312,32 @@ private fun HomeAdPlacements() {
 
 @Composable
 private fun StartIoBannerAd() {
+    var adLoaded by remember { mutableStateOf(false) }
+
     AndroidView(
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp),
+            .height(if (adLoaded) 50.dp else 0.dp),
         factory = { context ->
-            Banner(context).apply {
+            Banner(context, object : BannerListener {
+                override fun onReceiveAd(view: android.view.View) {
+                    adLoaded = true
+                }
+
+                override fun onFailedToReceiveAd(view: android.view.View) {
+                    adLoaded = false
+                }
+
+                override fun onImpression(view: android.view.View) = Unit
+                override fun onClick(view: android.view.View) = Unit
+            }).apply {
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 )
             }
-        }
+        },
+        update = { }
     )
 }
 
