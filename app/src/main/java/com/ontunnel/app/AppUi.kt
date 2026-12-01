@@ -239,13 +239,15 @@ private fun AdWebView(
     html: String? = null,
     url: String? = null,
     baseUrl: String = "https://bellnewyork.org/",
-    openClickedLinksExternally: Boolean = false
+    openClickedLinksExternally: Boolean = false,
+    injectNativeAd: Boolean = false
 ) {
     val context = LocalContext.current
     AndroidView(
         modifier = modifier,
         factory = {
             WebView(context).apply {
+                if (injectNativeAd) visibility = android.view.View.INVISIBLE
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
@@ -265,7 +267,44 @@ private fun AdWebView(
                 isHorizontalScrollBarEnabled = false
                 overScrollMode = android.view.View.OVER_SCROLL_NEVER
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                // Native ads need a real, network-loaded publisher origin. Loading
+                // generated HTML with loadDataWithBaseURL can result in an empty
+                // Native slot in Android WebView even when the same code works on Blogger.
                 webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, finishedUrl: String?) {
+                        super.onPageFinished(view, finishedUrl)
+                        if (injectNativeAd && view != null) {
+                            view.evaluateJavascript(
+                                """(function() {
+                                    if (!document.body) return 'no-body';
+                                    document.documentElement.style.cssText =
+                                        'margin:0;padding:0;width:100%;background:transparent;overflow-x:hidden;';
+                                    document.body.innerHTML = '';
+                                    document.body.style.cssText =
+                                        'margin:0;padding:0;width:100%;min-height:280px;background:transparent;overflow-x:hidden;';
+                                    var slotId = 'container-a616c9d9b5d3661c6ceb8d6d3c67bf0b';
+                                    if (!document.getElementById(slotId)) {
+                                        var slot = document.createElement('div');
+                                        slot.id = slotId;
+                                        slot.style.cssText = 'display:block;width:100%;min-height:280px;height:auto;margin:0;padding:0;';
+                                        document.body.appendChild(slot);
+                                    }
+                                    if (!document.getElementById('ontunnel-native-ad-script')) {
+                                        var script = document.createElement('script');
+                                        script.id = 'ontunnel-native-ad-script';
+                                        script.async = true;
+                                        script.setAttribute('data-cfasync', 'false');
+                                        script.src = 'https://bellnewyork.org/21/a616c9d9b5d3661c6ceb8d6d3c67bf0b';
+                                        document.body.appendChild(script);
+                                    }
+                                    return 'native-ad-injected';
+                                })();""".trimIndent()
+                            ) {
+                                view.visibility = android.view.View.VISIBLE
+                            }
+                        }
+                    }
+
                     override fun shouldOverrideUrlLoading(
                         view: WebView?,
                         request: android.webkit.WebResourceRequest?
@@ -303,9 +342,9 @@ private fun HomeAdPlacements() {
             .fillMaxWidth()
             .height(300.dp)
             .padding(vertical = 8.dp),
-        html = ONTUNNEL_NATIVE_HTML,
-        baseUrl = ADSTERRA_PUBLISHER_SITE,
-        openClickedLinksExternally = true
+        url = ADSTERRA_PUBLISHER_SITE,
+        openClickedLinksExternally = true,
+        injectNativeAd = true
     )
 }
 
