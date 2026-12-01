@@ -796,7 +796,7 @@ internal fun ONTunnelApp(
             val adPrefs = context.getSharedPreferences("ontunnel_ad_limits", Context.MODE_PRIVATE)
             val now = System.currentTimeMillis()
             val lastShown = adPrefs.getLong("smartlink_last_shown", 0L)
-            val cooldownMs = 30L * 60L * 1000L
+            val cooldownMs = 10L * 60L * 1000L
             if (now - lastShown >= cooldownMs) {
                 adPrefs.edit().putLong("smartlink_last_shown", now).apply()
                 showSmartLinkAd = true
