@@ -324,7 +324,8 @@ private fun NativeLaunchAdDialog(onDismiss: () -> Unit) {
                 }
                 AdWebView(
                     modifier = Modifier.fillMaxWidth().weight(1f),
-                    html = ONTUNNEL_NATIVE_HTML
+                    html = ONTUNNEL_NATIVE_HTML,
+                    openClickedLinksExternally = true
                 )
             }
         }
