@@ -766,7 +766,7 @@ internal fun ONTunnelApp(
             } else addImported(ServerTransfer.importText(text))
         } catch (e: Exception) { message(e.message ?: "Could not import server file") }
     }
-    val cotExportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.ontunnel.cot")) { uri: Uri? ->
+    val cotExportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.ontunnel.ot")) { uri: Uri? ->
         if (uri != null) try {
             val data = cotExportText ?: error("Nothing to export")
             context.contentResolver.openOutputStream(uri)?.use { it.write(data.toByteArray(Charsets.UTF_8)) } ?: error("Cannot create file")
@@ -1047,12 +1047,12 @@ internal fun ONTunnelApp(
                                                 onClick = { menuOpen = false; serverFilePicker.launch(arrayOf("*/*")) }
                                             )
                                             DropdownMenuItem(
-                                                text = { Text("Export a server (.cot)") },
+                                                text = { Text("Export a server (.ot)") },
                                                 leadingIcon = { Icon(Icons.Default.FileDownload, null) },
                                                 enabled = servers.any { !it.locked && !it.subscription },
                                                 onClick = {
                                                     menuOpen = false
-                                                    message("Open a server's three-dot menu and choose Export server (.cot)")
+                                                    message("Open a server's three-dot menu and choose Export server (.ot)")
                                                 }
                                             )
                                             DropdownMenuItem(
@@ -1280,7 +1280,7 @@ internal fun ONTunnelApp(
                                 beginCotImport(text)
                                 showPaste = false
                             } catch (e: Exception) {
-                                Toast.makeText(context, e.message ?: "Invalid .cot file", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, e.message ?: "Invalid .ot file", Toast.LENGTH_LONG).show()
                             }
                         } else if (ServerTransfer.isLockedUri(text)) {
                             if (ServerTransfer.requiresPasswordUri(text)) {
@@ -1332,7 +1332,7 @@ internal fun ONTunnelApp(
                 AlertDialog(
                     onDismissRequest = { cotExportEntry = null },
                     containerColor = SurfaceC,
-                    title = { Text("Export server as .cot", color = TextMain, fontWeight = FontWeight.Bold) },
+                    title = { Text("Export server as .ot", color = TextMain, fontWeight = FontWeight.Bold) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
@@ -1374,12 +1374,12 @@ internal fun ONTunnelApp(
                                 cotExportText = ServerTransfer.exportCot(entry, cotNoteInput, cotLockEnabled)
                                 val safeName = entry.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
                                     .trim('_').ifBlank { "ON-Tunnel-server" }
-                                cotExportPicker.launch("$safeName.cot")
+                                cotExportPicker.launch("$safeName.ot")
                                 cotExportEntry = null
                             } catch (e: Exception) {
                                 message(e.message ?: "Export failed")
                             }
-                        }) { Text("Export .cot", color = Accent) }
+                        }) { Text("Export .ot", color = Accent) }
                     },
                     dismissButton = {
                         TextButton(onClick = { cotExportEntry = null }) { Text("Cancel", color = TextMuted) }
@@ -1401,7 +1401,7 @@ internal fun ONTunnelApp(
                         Text(
                             when (passwordPurpose) {
                                 "export_uri" -> "Set password for locked URI"
-                                "export_cot" -> "Set password for locked .cot"
+                                "export_cot" -> "Set password for locked .ot"
                                 else -> "Unlock server"
                             },
                             color = TextMain
