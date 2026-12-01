@@ -158,7 +158,7 @@ object ServerTransfer {
 
     fun importCot(text: String, password: String? = null): ServerEntry {
         val raw = text.trim()
-        require(isCotFile(raw)) { "Not an ON Tunnel .cot file" }
+        require(isCotFile(raw)) { "Not an ON Tunnel .ot file" }
         val lines = raw.lineSequence().toList()
         require(lines.size >= 3) { "Invalid .cot file" }
         val mode = lines[1].trim()
