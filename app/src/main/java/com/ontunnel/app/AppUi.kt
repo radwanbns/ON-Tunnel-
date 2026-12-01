@@ -414,8 +414,6 @@ internal fun ONTunnelApp(
     var currentTab by rememberSaveable { mutableStateOf("HOME") }
     var showAddSheet by remember { mutableStateOf(false) }
     var showServerPicker by remember { mutableStateOf(false) }
-    // Shown on EVERY app launch (rememberSaveable only survives rotation, not a new launch)
-    var showTelegram by rememberSaveable { mutableStateOf(true) }
     val internetAvailable = rememberInternetAvailable()
     var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
     var showNativeLaunchAd by rememberSaveable { mutableStateOf(true) }
@@ -948,6 +946,11 @@ internal fun ONTunnelApp(
                                                 onClick = { menuOpen = false; openTelegram(context) }
                                             )
                                             DropdownMenuItem(
+                                                text = { Text("YouTube channel") },
+                                                leadingIcon = { Icon(Icons.Default.PlayCircle, null) },
+                                                onClick = { menuOpen = false; openYouTube(context) }
+                                            )
+                                            DropdownMenuItem(
                                                 text = { Text("Delete added servers") },
                                                 leadingIcon = { Icon(Icons.Default.Delete, null, tint = RedErr) },
                                                 onClick = { menuOpen = false; confirmDeleteAll = true }
@@ -1095,7 +1098,7 @@ internal fun ONTunnelApp(
                 )
             }
 
-            appUpdate?.takeIf { !showTelegram && !updateDownloading }?.let { update ->
+            appUpdate?.takeIf { !updateDownloading }?.let { update ->
                 AlertDialog(
                     onDismissRequest = onDismissAppUpdate,
                     containerColor = SurfaceC,
@@ -1144,63 +1147,6 @@ internal fun ONTunnelApp(
                         showServerPicker = false
                         message("Selected: ${entry.name}")
                     }
-                )
-            }
-
-            // Show the launch advertisement first, then offer both social channels with a skip option.
-            if (showTelegram && (!internetAvailable || !showNativeLaunchAd)) {
-                AlertDialog(
-                    onDismissRequest = { showTelegram = false },
-                    containerColor = SurfaceC,
-                    icon = {
-                        Box(
-                            Modifier.size(56.dp).clip(CircleShape).background(Accent.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Groups, null, tint = Accent, modifier = Modifier.size(28.dp))
-                        }
-                    },
-                    title = { Text("Welcome to ON Tunnel", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
-                    text = {
-                        Text(
-                            "Connect easily and enjoy your favorite servers.",
-                            color = TextMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
-                        )
-                    },
-                    confirmButton = {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedButton(
-                                onClick = { openYouTube(context); showTelegram = false },
-                                modifier = Modifier.weight(1f).height(48.dp),
-                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
-                            ) {
-                                Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(3.dp))
-                                Text("YouTube", fontSize = 11.sp, maxLines = 1)
-                            }
-                            OutlinedButton(
-                                onClick = { openTelegram(context); showTelegram = false },
-                                modifier = Modifier.weight(1f).height(48.dp),
-                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(3.dp))
-                                Text("Telegram", fontSize = 11.sp, maxLines = 1)
-                            }
-                            OutlinedButton(
-                                onClick = { showTelegram = false },
-                                modifier = Modifier.weight(1f).height(48.dp),
-                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
-                            ) {
-                                Text("Later", fontSize = 11.sp, maxLines = 1)
-                            }
-                        }
-                    },
-                    dismissButton = {}
                 )
             }
 
