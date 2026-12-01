@@ -334,17 +334,17 @@ private fun AdWebView(
 
 @Composable
 private fun HomeAdPlacements() {
-    // Always create the Native WebView on the home screen. The previous
-    // connectivity gate could keep the ad hidden when Android had not yet
-    // reported a validated network, even though the WebView could load it.
+    // Load the Native ad document directly with the approved publisher origin.
+    // Do not first load the Blogger page and then erase its DOM: that can cancel
+    // scripts, leave the WebView invisible, or prevent the Native slot rendering.
     AdWebView(
         modifier = Modifier
             .fillMaxWidth()
             .height(300.dp)
             .padding(vertical = 8.dp),
-        url = ADSTERRA_PUBLISHER_SITE,
-        openClickedLinksExternally = true,
-        injectNativeAd = true
+        html = ONTUNNEL_NATIVE_HTML,
+        baseUrl = ADSTERRA_PUBLISHER_SITE,
+        openClickedLinksExternally = true
     )
 }
 
