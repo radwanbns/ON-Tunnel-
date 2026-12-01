@@ -1444,32 +1444,36 @@ internal fun ONTunnelApp(
                     delay(2500L)
                     updateSuccessBanner = false
                 }
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 14.dp)
-                        .height(54.dp),
-                    shape = RoundedCornerShape(17.dp),
-                    color = GreenOk,
-                    shadowElevation = 4.dp,
-                    contentColor = Color.White
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.BottomCenter
                 ) {
-                    Row(
-                        Modifier.padding(horizontal = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    Surface(
+                        modifier = Modifier
+                            .padding(bottom = 14.dp)
+                            .height(54.dp),
+                        shape = RoundedCornerShape(17.dp),
+                        color = GreenOk,
+                        shadowElevation = 4.dp,
+                        contentColor = Color.White
                     ) {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            modifier = Modifier.size(19.dp)
-                        )
-                        Text(
-                            "Update Success",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
-                            letterSpacing = 0.5.sp
-                        )
+                        Row(
+                            Modifier.padding(horizontal = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Text(
+                                "Update Success",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp,
+                                letterSpacing = 0.5.sp
+                            )
+                        }
                     }
                 }
             }
