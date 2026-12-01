@@ -240,7 +240,8 @@ private fun AdWebView(
     url: String? = null,
     baseUrl: String = "https://bellnewyork.org/",
     openClickedLinksExternally: Boolean = false,
-    injectNativeAd: Boolean = false
+    injectNativeAd: Boolean = false,
+    onAdVisibilityChanged: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
     AndroidView(
@@ -273,6 +274,23 @@ private fun AdWebView(
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                         super.onPageFinished(view, finishedUrl)
+                        if (onAdVisibilityChanged != null && view != null) {
+                            fun checkBanner(attempt: Int) {
+                                view.evaluateJavascript(
+                                    "(function(){var frames=document.querySelectorAll('iframe');for(var i=0;i<frames.length;i++){var f=frames[i];var r=f.getBoundingClientRect();var s=getComputedStyle(f);if(f.src && f.src !== 'about:blank' && r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden') return 'true';}return 'false';})()"
+                                ) { result ->
+                                    val visible = result == "\"true\""
+                                    if (visible) {
+                                        onAdVisibilityChanged(true)
+                                    } else if (attempt >= 10) {
+                                        onAdVisibilityChanged(false)
+                                    } else {
+                                        view.postDelayed({ checkBanner(attempt + 1) }, 1000)
+                                    }
+                                }
+                            }
+                            checkBanner(0)
+                        }
                         if (injectNativeAd && view != null) {
                             view.evaluateJavascript(
                                 """(function() {
@@ -2578,17 +2596,22 @@ private fun HomeServersScreen(
 
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {
-        // Keep the banner fixed at the very top, above both server headings.
-        Box(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            AdWebView(
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                html = ONTUNNEL_BANNER_HTML,
-                baseUrl = ADSTERRA_PUBLISHER_SITE,
-                openClickedLinksExternally = true
-            )
+        // Collapse the banner slot when Adsterra returns no actual iframe,
+        // so an empty ad response never leaves a blank strip above the servers.
+        var showBanner by remember { mutableStateOf(true) }
+        if (showBanner) {
+            Box(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                AdWebView(
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    html = ONTUNNEL_BANNER_HTML,
+                    baseUrl = ADSTERRA_PUBLISHER_SITE,
+                    openClickedLinksExternally = true,
+                    onAdVisibilityChanged = { showBanner = it }
+                )
+            }
         }
         // Keep the server heading fixed while only the server cards scroll.
         Row(
