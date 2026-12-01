@@ -12,20 +12,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <!-- Start.io recommends AD_ID for apps targeting Android 12+ when advertising ID access is applicable. -->
-    <uses-permission android:name="android.permission.AD_ID" />
     <application android:name=".ONTunnelApp" android:allowBackup="false" android:supportsRtl="false" android:icon="@drawable/ic_launcher"
         android:label="ON Tunnel" android:theme="@style/AppTheme" android:usesCleartextTraffic="true">
-        <!-- Start.io SDK app registration. Splash and return ads are disabled to avoid unexpected full-screen ads. -->
-        <meta-data
-            android:name="com.startapp.sdk.APPLICATION_ID"
-            android:value="211295247" />
-        <meta-data
-            android:name="com.startapp.sdk.SPLASH_ENABLED"
-            android:value="false" />
-        <meta-data
-            android:name="com.startapp.sdk.RETURN_ADS_ENABLED"
-            android:value="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
