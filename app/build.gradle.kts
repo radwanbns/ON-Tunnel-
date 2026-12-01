@@ -27,7 +27,6 @@ android {
 
         // ABI selection is controlled only by splits. Do not also set ndk.abiFilters:
         // Android Gradle Plugin rejects simultaneous ndk.abiFilters and splits.abi filters.
-
     }
 
     externalNativeBuild {
@@ -145,6 +144,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+    // Start.io Android In-App Ads SDK (pinned to the current documented stable version).
+    implementation("com.startapp:inapp-sdk:5.3.1")
     // SSH client (maintained JSch fork) for the SSH tunnel types
     implementation("com.github.mwiede:jsch:0.2.20")
     debugImplementation("androidx.compose.ui:ui-tooling")
