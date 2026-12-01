@@ -161,12 +161,7 @@ private fun ServerPickerDialog(
                                         contentDescription = null,
                                         tint = if (entry.id == selectedId) Accent else TextMuted
                                     )
-                                    Spacer(Modifier.width(10.dp))
-                                    val pickerFlag = splitFlag(entry.name).first
-                                    if (pickerFlag.isNotEmpty()) {
-                                        CircularCountryFlag(pickerFlag, 24.dp)
-                                        Spacer(Modifier.width(8.dp))
-                                    }
+                                    Spacer(Modifier.width(12.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(
                                             entry.name,
@@ -2186,26 +2181,6 @@ private fun splitFlag(name: String): Pair<String, String> {
     return "" to t
 }
 
-@Composable
-private fun CircularCountryFlag(flag: String, size: androidx.compose.ui.unit.Dp) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .shadow(2.dp, CircleShape)
-            .clip(CircleShape)
-            .background(Color(0xFF182333))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = flag,
-            fontSize = (size.value * 0.58f).sp,
-            textAlign = TextAlign.Center,
-            maxLines = 1
-        )
-    }
-}
-
 /**
  * host:port for servers the user added himself. Subscription / locked servers never
  * expose their address (same rule as before), so they return null.
@@ -2493,11 +2468,8 @@ private fun SelectedServerCard(selected: ServerEntry?, onClick: () -> Unit) {
             Modifier.size(48.dp).clip(CircleShape).background(Accent.copy(alpha = 0.13f)),
             contentAlignment = Alignment.Center
         ) {
-            if (flagAndTitle.first.isNotEmpty()) {
-                CircularCountryFlag(flagAndTitle.first, 48.dp)
-            } else {
-                Icon(Icons.Default.Public, null, tint = Accent, modifier = Modifier.size(24.dp))
-            }
+            if (flagAndTitle.first.isNotEmpty()) Text(flagAndTitle.first, fontSize = 24.sp)
+            else Icon(Icons.Default.Public, null, tint = Accent, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -2798,8 +2770,8 @@ private fun ServerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (flagAndTitle.first.isNotEmpty()) {
-                    CircularCountryFlag(flagAndTitle.first, 24.dp)
-                    Spacer(Modifier.width(7.dp))
+                    Text(flagAndTitle.first, fontSize = 16.sp)
+                    Spacer(Modifier.width(6.dp))
                 }
                 Text(
                     flagAndTitle.second,
