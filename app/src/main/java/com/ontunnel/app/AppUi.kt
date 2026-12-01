@@ -68,6 +68,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.startapp.sdk.ads.banner.Banner
+import com.startapp.sdk.ads.banner.BannerListener
 import com.ontunnel.app.ovpn.OvpnConfigTools
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -307,6 +309,38 @@ private fun HomeAdPlacements() {
             openClickedLinksExternally = true
         )
     }
+}
+
+@Composable
+private fun StartIoBannerAd() {
+    val context = LocalContext.current
+    var adLoaded by remember { mutableStateOf(false) }
+
+    AndroidView(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(if (adLoaded) 56.dp else 0.dp),
+        factory = {
+            Banner(it, object : BannerListener {
+                override fun onReceiveAd(view: android.view.View) {
+                    adLoaded = true
+                }
+
+                override fun onFailedToReceiveAd(view: android.view.View) {
+                    adLoaded = false
+                }
+
+                override fun onImpression(view: android.view.View) = Unit
+                override fun onClick(view: android.view.View) = Unit
+            }).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            }
+        },
+        update = { }
+    )
 }
 
 @Composable
@@ -2554,6 +2588,9 @@ private fun HomeServersScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item(key = "startio_banner") {
+                StartIoBannerAd()
+            }
             if (!serverManagementOnly) {
             // 0 — hero
             item(key = "hero") {
