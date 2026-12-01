@@ -291,15 +291,15 @@ private fun AdWebView(
                                 """(function() {
                                     if (!document.body) return 'no-body';
                                     document.documentElement.style.cssText =
-                                        'margin:0;padding:0;width:100%;background:transparent;overflow-x:hidden;';
+                                        'margin:0;padding:0;width:100%;background:$adBackground;overflow-x:hidden;';
                                     document.body.innerHTML = '';
                                     document.body.style.cssText =
-                                        'margin:0;padding:0;width:100%;min-height:280px;background:transparent;overflow-x:hidden;';
+                                        'margin:0;padding:0;width:100%;min-height:280px;background:$adBackground;overflow-x:hidden;';
                                     var slotId = 'container-a616c9d9b5d3661c6ceb8d6d3c67bf0b';
                                     if (!document.getElementById(slotId)) {
                                         var slot = document.createElement('div');
                                         slot.id = slotId;
-                                        slot.style.cssText = 'display:block;width:100%;min-height:280px;height:auto;margin:0;padding:0;';
+                                        slot.style.cssText = 'display:block;width:100%;min-height:280px;height:auto;margin:0;padding:0;background:$adBackground;';
                                         document.body.appendChild(slot);
                                     }
                                     if (!document.getElementById('ontunnel-native-ad-script')) {
