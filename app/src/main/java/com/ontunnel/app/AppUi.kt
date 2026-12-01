@@ -1170,24 +1170,37 @@ internal fun ONTunnelApp(
                     confirmButton = {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OutlinedButton(onClick = { openYouTube(context); showTelegram = false }) {
-                                Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("YouTube")
+                            OutlinedButton(
+                                onClick = { openYouTube(context); showTelegram = false },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
+                            ) {
+                                Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(3.dp))
+                                Text("YouTube", fontSize = 11.sp, maxLines = 1)
                             }
-                            Button(onClick = { openTelegram(context); showTelegram = false }) {
-                                Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Telegram")
+                            OutlinedButton(
+                                onClick = { openTelegram(context); showTelegram = false },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(3.dp))
+                                Text("Telegram", fontSize = 11.sp, maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { showTelegram = false },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)
+                            ) {
+                                Text("Later", fontSize = 11.sp, maxLines = 1)
                             }
                         }
                     },
-                    dismissButton = {
-                        TextButton(onClick = { showTelegram = false }) { Text("Skip") }
-                    }
+                    dismissButton = {}
                 )
             }
 
