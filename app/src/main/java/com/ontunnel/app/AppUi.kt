@@ -2600,6 +2600,13 @@ private fun HomeServersScreen(
 
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {
+        // Keep the banner fixed at the very top, above both server headings.
+        Box(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AdMobTestBanner()
+        }
         // Keep the server heading fixed while only the server cards scroll.
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
@@ -2610,13 +2617,6 @@ private fun HomeServersScreen(
             Text("${servers.size}", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text("Choose a server", color = TextMuted, fontSize = 13.sp)
-        }
-        // Keep the banner outside the scrolling LazyColumn so it stays fixed.
-        Box(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            AdMobTestBanner()
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
