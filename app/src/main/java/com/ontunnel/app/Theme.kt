@@ -32,9 +32,9 @@ internal object Pal {
     var dark by mutableStateOf(true)
 }
 
-internal val Bg: Color get() = if (Pal.dark) Color(0xFF0A0E1A) else Color(0xFFF4F7FB)
-internal val SurfaceC: Color get() = if (Pal.dark) Color(0xFF131A2B) else Color(0xFFFFFFFF)
-internal val SurfaceHigh: Color get() = if (Pal.dark) Color(0xFF1C2744) else Color(0xFFE0F3F9)
+internal val Bg: Color get() = if (Pal.dark) Color(0xFF0A0E1A) else Color(0xFFFFFFFF)
+internal val SurfaceC: Color get() = if (Pal.dark) Color(0xFF131A2B) else Color(0xFFF1F4F7)
+internal val SurfaceHigh: Color get() = if (Pal.dark) Color(0xFF1C2744) else Color(0xFFE5F2F6)
 internal val Accent: Color get() = if (Pal.dark) Color(0xFF00C2E8) else Color(0xFF0088A8)
 internal val GreenOk: Color get() = if (Pal.dark) Color(0xFF2ECC71) else Color(0xFF1E9E55)
 internal val Amber: Color get() = if (Pal.dark) Color(0xFFF5A623) else Color(0xFFE08A00)
@@ -65,17 +65,17 @@ private val LightScheme = lightColorScheme(
     primary = Color(0xFF0088A8),
     onPrimary = Color.White,
     secondary = Color(0xFF0088A8),
-    background = Color(0xFFF4F7FB),
+    background = Color(0xFFFFFFFF),
     onBackground = Color(0xFF0F1A2B),
     surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF0F1A2B),
-    surfaceVariant = Color(0xFFE0F3F9),
+    surfaceVariant = Color(0xFFE5F2F6),
     onSurfaceVariant = Color(0xFF5B6B84),
     outline = Color(0xFFB4C0D2),
     error = Color(0xFFD93646),
     surfaceContainer = Color(0xFFFFFFFF),
     surfaceContainerHigh = Color(0xFFFFFFFF),
-    surfaceContainerHighest = Color(0xFFE0F3F9)
+    surfaceContainerHighest = Color(0xFFE5F2F6)
 )
 
 internal val AppShapes = Shapes(
