@@ -29,6 +29,7 @@ object ServerTransfer {
 
     fun export(entries: List<ServerEntry>, password: String? = null): String {
         require(entries.isNotEmpty()) { "There are no servers to export" }
+        if (password == null && entries.any { it.locked }) return exportDeviceLocked(entries)
         val payload = JSONObject()
             .put("format", FORMAT)
             .put("version", VERSION)
