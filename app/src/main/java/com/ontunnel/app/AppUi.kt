@@ -1160,10 +1160,10 @@ internal fun ONTunnelApp(
                             Icon(Icons.Default.Groups, null, tint = Accent, modifier = Modifier.size(28.dp))
                         }
                     },
-                    title = { Text("Follow ON Tunnel", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
+                    title = { Text("Stay Connected with ON Tunnel", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
                     text = {
                         Text(
-                            "Follow us on YouTube and Telegram for the latest servers, updates and support.",
+                            "Discover new servers, stay up to date, and get the most out of your ON Tunnel experience. Join our community on YouTube and Telegram!",
                             color = TextMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                         )
                     },
