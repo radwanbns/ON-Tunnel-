@@ -123,7 +123,7 @@ object SubscriptionSync {
         }
         lastAttemptMs = now
 
-        val result = fetchAndParse(SecureStrings.subscriptionUrl)
+        val result = fetchAndParse(context.applicationContext, SecureStrings.subscriptionUrl)
         return result.fold(
             onSuccess = { fresh ->
                 val store = ServerStore(context)
@@ -171,23 +171,60 @@ object SubscriptionSync {
         )
     }
 
-    fun fetchAndParse(url: String): Result<List<ServerEntry>> = runCatching {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 20000
-            readTimeout = 20000
-            requestMethod = "GET"
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 ONTunnel/1.2")
-            setRequestProperty("Accept", "text/plain, */*")
+    private fun downloadBody(context: Context, url: String): String {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val active = manager?.activeNetwork
+        val networks = manager?.allNetworks
+            ?.filter { network ->
+                manager.getNetworkCapabilities(network)
+                    ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            }.orEmpty()
+        val vpnNetworks = networks.filter { network ->
+            manager?.getNetworkCapabilities(network)
+                ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
         }
-        val code = conn.responseCode
-        if (code !in 200..299) {
-            conn.disconnect()
-            error("HTTP $code")
+        val candidates = buildList {
+            vpnNetworks.forEach { if (it !in this) add(it) }
+            if (active != null && active !in this) add(active)
+            networks.forEach { if (it !in this) add(it) }
         }
-        val body = conn.inputStream.bufferedReader().use { it.readText() }.trim()
-        conn.disconnect()
-        if (body.isBlank()) error("Subscription is empty")
+        val routes: List<Network?> = candidates.ifEmpty { listOf(null) }
+        var lastError: Exception? = null
+        for (network in routes) {
+            repeat(3) { attempt ->
+                var connection: HttpURLConnection? = null
+                try {
+                    val opened = network?.openConnection(URL(url)) ?: URL(url).openConnection()
+                    connection = (opened as HttpURLConnection).apply {
+                        connectTimeout = 60000
+                        readTimeout = 120000
+                        requestMethod = "GET"
+                        instanceFollowRedirects = true
+                        useCaches = false
+                        setRequestProperty("Cache-Control", "no-cache")
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 ONTunnel/1.2")
+                        setRequestProperty("Accept", "text/plain, */*")
+                    }
+                    val code = connection.responseCode
+                    if (code !in 200..299) error("HTTP $code")
+                    val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }.trim()
+                    if (body.isBlank()) error("Subscription is empty")
+                    return body
+                } catch (e: Exception) {
+                    lastError = e
+                    if (attempt < 2) Thread.sleep(1500L * (attempt + 1))
+                } finally {
+                    connection?.disconnect()
+                }
+            }
+        }
+        throw lastError ?: IllegalStateException("No internet route available")
+    }
+
+    fun downloadBodyForForeground(context: Context, url: String): String = downloadBody(context, url)
+
+    fun fetchAndParse(context: Context, url: String): Result<List<ServerEntry>> = runCatching {
+        val body = downloadBody(context, url)
 
         val lines = tryDecode(body).lines().map { it.trim() }
             .filter { it.isNotBlank() && !it.startsWith("#") }
