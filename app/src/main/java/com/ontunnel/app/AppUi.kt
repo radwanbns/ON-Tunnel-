@@ -454,6 +454,7 @@ internal fun ONTunnelApp(
     var servers by remember { mutableStateOf(store.load()) }
     var selectedId by remember { mutableStateOf(store.selectedId) }
     var isUpdating by remember { mutableStateOf(false) }
+    var showUpdateSuccessDialog by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var currentTab by rememberSaveable { mutableStateOf("HOME") }
     var showAddSheet by remember { mutableStateOf(false) }
@@ -584,9 +585,15 @@ internal fun ONTunnelApp(
                 if (merged.none { it.id == selectedId }) {
                     select(merged.firstOrNull()?.id.orEmpty())
                 }
-                if (!auto) {
-                    val changed = added + updated + removed
-                    message("Update Success")
+                val changed = added + updated + removed
+                if (changed > 0) {
+                    // Show success only when the subscription actually adds, changes,
+                    // or removes at least one server. This also covers background refreshes
+                    // while the app UI is currently visible.
+                    showUpdateSuccessDialog = true
+                } else if (!auto) {
+                    // Preserve a normal status message when the downloaded list is unchanged.
+                    message("Servers are already up to date")
                 }
             }.onFailure { e ->
                 if (!auto) message("Update failed: ${e.message}")
@@ -1413,6 +1420,50 @@ internal fun ONTunnelApp(
                             passwordPurpose = null
                             pendingImportText = null
                         }) { Text("Cancel", color = TextMuted) }
+                    }
+                )
+            }
+
+            if (showUpdateSuccessDialog) {
+                AlertDialog(
+                    onDismissRequest = { showUpdateSuccessDialog = false },
+                    containerColor = SurfaceC,
+                    shape = RoundedCornerShape(24.dp),
+                    icon = {
+                        Box(
+                            Modifier.size(52.dp).clip(CircleShape)
+                                .background(GreenOk.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = GreenOk,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                    },
+                    title = {
+                        Text(
+                            "Update Success",
+                            color = TextMain,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    text = {
+                        Text(
+                            "Your server list has been updated successfully.",
+                            color = TextMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showUpdateSuccessDialog = false }) {
+                            Text("OK", color = Accent, fontWeight = FontWeight.Bold)
+                        }
                     }
                 )
             }
