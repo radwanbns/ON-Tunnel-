@@ -296,6 +296,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw the app background behind Android system bars so dark mode also
+        // covers the status and navigation areas on Android 15+.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
         SubscriptionSync.schedule(this)
         // Close the app immediately if its signing certificate does not match.
         if (!AppIntegrity.isAppValid(this)) {
