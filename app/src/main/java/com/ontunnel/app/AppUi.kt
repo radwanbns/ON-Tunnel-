@@ -482,18 +482,24 @@ internal fun ONTunnelApp(
     var dnsMode by remember { mutableStateOf(store.dnsMode) }
     var customDns by remember { mutableStateOf(store.customDns) }
 
-    var themeMode by remember { mutableStateOf(store.themeMode) }
-    val dark = when (themeMode) { "light" -> false; "dark" -> true; else -> false }
+    var themeMode by remember { mutableStateOf(store.themeMode.lowercase()) }
+    val systemDark = isSystemInDarkTheme()
+    val dark = when (themeMode) {
+        "light" -> false
+        "dark" -> true
+        else -> systemDark
+    }
+    // Keep the palette synchronized with the selected mode on every recomposition.
     Pal.dark = dark
     SideEffect {
         (context as? Activity)?.window?.let { w ->
-            val c = WindowCompat.getInsetsController(w, w.decorView)
-            c.isAppearanceLightStatusBars = !dark
-            c.isAppearanceLightNavigationBars = !dark
-            if (!dark) {
-                w.statusBarColor = android.graphics.Color.WHITE
-                w.navigationBarColor = android.graphics.Color.WHITE
-            }
+            val controller = WindowCompat.getInsetsController(w, w.decorView)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+            val barColor = if (dark) android.graphics.Color.rgb(10, 14, 26)
+                else android.graphics.Color.WHITE
+            w.statusBarColor = barColor
+            w.navigationBarColor = barColor
         }
     }
 
