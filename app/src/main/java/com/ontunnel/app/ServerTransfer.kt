@@ -25,7 +25,7 @@ object ServerTransfer {
     private const val DEVICE_LOCKED_VERSION = 2
     private const val DEVICE_LOCK_KEY = "ON-Tunnel-Portable-Lock-v2-2026"
     private const val ITERATIONS = 210_000
-    private const val COT_HEADER = "ON-TUNNEL-COT/1"
+    private const val OT_HEADER = "ON-TUNNEL-OT/1"
 
     fun export(entries: List<ServerEntry>, password: String? = null): String {
         require(entries.isNotEmpty()) { "There are no servers to export" }
@@ -67,7 +67,7 @@ object ServerTransfer {
 
     fun requiresPasswordCot(text: String): Boolean = runCatching {
         val lines = text.trim().lineSequence().toList()
-        if (lines.firstOrNull() != COT_HEADER || lines.getOrNull(1) != "L") false
+        if (lines.firstOrNull() != OT_HEADER || lines.getOrNull(1) != "L") false
         else {
             val payload = String(Base64.decode(lines.drop(2).joinToString("").trim(),
                 Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8)
@@ -139,36 +139,35 @@ object ServerTransfer {
     }
 
     /** True when the content uses the ON Tunnel .cot single-server container. */
-    fun isCotFile(text: String): Boolean = text.trimStart().startsWith(COT_HEADER + "\n")
+    fun isOtFile(text: String): Boolean = text.trimStart().startsWith(COT_HEADER + "\n")
 
-    fun isLockedCotFile(text: String): Boolean =
-        isCotFile(text) && text.trim().lineSequence().drop(1).firstOrNull() == "L"
+    fun isLockedOtFile(text: String): Boolean =
+        isOtFile(text) && text.trim().lineSequence().drop(1).firstOrNull() == "L"
 
     /**
      * Export one server with a UI lock flag but no password.
      * Locked .cot files are read-only in ON Tunnel; their contents are not encrypted.
      */
-    fun exportCot(entry: ServerEntry, noteHtml: String, locked: Boolean = false, password: String? = null): String {
-        require(noteHtml.length <= 100_000) { "HTML note is too large" }
-        val portable = entry.copy(noteHtml = noteHtml, locked = locked, subscription = false)
+    fun exportOt(entry: ServerEntry, locked: Boolean = false): String {
+        val portable = entry.copy(noteHtml = "", locked = locked, subscription = false)
         val payload = if (locked) exportDeviceLocked(listOf(portable)) else export(listOf(portable))
         val encoded = Base64.encodeToString(payload.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
         return COT_HEADER + "\n" + (if (locked) "L" else "U") + "\n" + encoded
     }
 
-    fun importCot(text: String, password: String? = null): ServerEntry {
+    fun importOt(text: String): ServerEntry {
         val raw = text.trim()
-        require(isCotFile(raw)) { "Not an ON Tunnel .ot file" }
+        require(isOtFile(raw)) { "Only ON Tunnel .ot files are supported" }
         val lines = raw.lineSequence().toList()
-        require(lines.size >= 3) { "Invalid .cot file" }
+        require(lines.size >= 3) { "Invalid .ot file" }
         val mode = lines[1].trim()
-        require(mode == "U" || mode == "L") { "Unsupported .cot file mode" }
+        require(mode == "U" || mode == "L") { "Unsupported .ot file mode" }
         val payload = String(Base64.decode(lines.drop(2).joinToString("").trim(), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8)
         if (mode == "L") require(isLockedFile(payload)) {
-            "This older .cot file is only Base64-encoded, not encrypted. Ask the owner to export it again with a password."
+            "This older locked .ot file is not encrypted. Ask the owner to export it again."
         }
         val imported = importServers(payload, password, preserveLock = mode == "L")
-        require(imported.size == 1) { "A .cot file must contain exactly one server" }
+        require(imported.size == 1) { "An .ot file must contain exactly one server" }
         return imported.single().copy(locked = mode == "L", subscription = false)
     }
 
