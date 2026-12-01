@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.startapp.sdk.ads.banner.Banner
+import com.startapp.sdk.ads.banner.BannerListener
 import com.ontunnel.app.ovpn.OvpnConfigTools
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
