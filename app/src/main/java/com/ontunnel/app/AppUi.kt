@@ -936,7 +936,16 @@ internal fun ONTunnelApp(
                 ) {
                     Scaffold(
                         containerColor = Color.Transparent,
-                        snackbarHost = { host ->\n                            SnackbarHost(host) { data ->\n                                Text(\n                                    data.visuals.message,\n                                    color = TextMain,\n                                    fontSize = 13.sp,\n                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)\n                                )\n                            }\n                        },
+                        snackbarHost = { host ->
+                            SnackbarHost(host) { data ->
+                                Text(
+                                    data.visuals.message,
+                                    color = TextMain,
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)
+                                )
+                            }
+                        },
                         bottomBar = {
                             HomeConfigLogsBottomBar(
                                 selectedTab = "HOME",
@@ -2031,8 +2040,54 @@ private fun downloadSubscriptionBody(url: String): String {
     error(failures.lastOrNull() ?: "No internet route available")
 }
 
-private fun fetchAndParseSubscription(url: String): Result<List<ServerEntry>> = runCatching {
-    val body = downloadSubscriptionBody(url)
+private fun downloadSubscriptionBody(context: Context, url: String): String {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    val active = manager?.activeNetwork
+    val candidates = buildList {
+        if (active != null) add(active)
+        manager?.allNetworks
+            ?.filter { network ->
+                manager.getNetworkCapabilities(network)
+                    ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            }
+            ?.forEach { network -> if (network !in this) add(network) }
+    }
+    val routes: List<Network?> = if (candidates.isEmpty()) listOf(null) else candidates
+    val failures = mutableListOf<String>()
+
+    for (network in routes) {
+        repeat(3) { attempt ->
+            var connection: HttpURLConnection? = null
+            try {
+                val opened = network?.openConnection(URL(url)) ?: URL(url).openConnection()
+                connection = (opened as HttpURLConnection).apply {
+                    connectTimeout = 60000
+                    readTimeout = 120000
+                    requestMethod = "GET"
+                    instanceFollowRedirects = true
+                    useCaches = false
+                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 ONTunnel/1.2")
+                    setRequestProperty("Accept", "text/plain, */*")
+                }
+                val code = connection.responseCode
+                if (code !in 200..299) error("HTTP $code")
+                val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }.trim()
+                if (body.isBlank()) error("Subscription is empty")
+                return body
+            } catch (e: Exception) {
+                failures += (e.message ?: "Network error")
+                if (attempt < 2) Thread.sleep(1500L * (attempt + 1))
+            } finally {
+                connection?.disconnect()
+            }
+        }
+    }
+    error(failures.lastOrNull() ?: "No internet route available")
+}
+
+private fun fetchAndParseSubscription(context: Context, url: String): Result<List<ServerEntry>> = runCatching {
+    val body = downloadSubscriptionBody(context, url)
 
     val lines = tryDecodeSubscription(body).lines().map { it.trim() }.filter { it.isNotBlank() && !it.startsWith("#") }
     val entries = mutableListOf<ServerEntry>()
