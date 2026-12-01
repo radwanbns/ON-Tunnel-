@@ -927,13 +927,43 @@ internal fun ONTunnelApp(
                     Scaffold(
                         containerColor = Color.Transparent,
                         snackbarHost = {
-                            SnackbarHost(snackbar) { data ->
-                                Text(
-                                    data.visuals.message,
-                                    color = TextMain,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)
-                                )
+                            SnackbarHost(
+                                hostState = snackbar,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { data ->
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = SurfaceC,
+                                    contentColor = TextMain,
+                                    border = BorderStroke(1.dp, Accent.copy(alpha = 0.22f)),
+                                    shadowElevation = 5.dp
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Info,
+                                            contentDescription = null,
+                                            tint = Accent,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Text(
+                                            text = data.visuals.message,
+                                            color = TextMain,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            lineHeight = 20.sp,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
                             }
                         },
                         bottomBar = {
