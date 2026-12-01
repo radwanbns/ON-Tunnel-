@@ -2518,6 +2518,10 @@ private fun HomeServersScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (!serverManagementOnly) {
+            // Launch Native ad is embedded in the home list so it loads without blocking app startup.
+            item(key = "launch_native_ad") {
+                HomeAdPlacements()
+            }
             // 0 — hero
             item(key = "hero") {
                 Column(Modifier.fillMaxWidth()) {
