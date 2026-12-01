@@ -937,12 +937,25 @@ internal fun ONTunnelApp(
                             }
                         },
                         bottomBar = {
-                            HomeConfigLogsBottomBar(
-                                selectedTab = "HOME",
-                                onHome = { currentTab = "HOME" },
-                                onConfig = { currentTab = "HOME" },
-                                onLogs = { currentTab = "LOGS" }
-                            )
+                            Column {
+                                Box(
+                                    Modifier.fillMaxWidth().height(50.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    AdWebView(
+                                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                                        html = ONTUNNEL_BANNER_HTML,
+                                        baseUrl = ADSTERRA_PUBLISHER_SITE,
+                                        openClickedLinksExternally = true
+                                    )
+                                }
+                                HomeConfigLogsBottomBar(
+                                    selectedTab = "HOME",
+                                    onHome = { currentTab = "HOME" },
+                                    onConfig = { currentTab = "HOME" },
+                                    onLogs = { currentTab = "LOGS" }
+                                )
+                            }
                         },
                         topBar = {
                             CenterAlignedTopAppBar(
@@ -2182,13 +2195,26 @@ private fun LogsScreen(onBack: () -> Unit, onConfig: () -> Unit, onMore: () -> U
     Scaffold(
         containerColor = Bg,
         bottomBar = {
-            HomeConfigLogsBottomBar(
-                selectedTab = "LOGS",
-                onHome = onBack,
-                onConfig = onConfig,
-                onLogs = {},
-                onMore = onMore
-            )
+            Column {
+                Box(
+                    Modifier.fillMaxWidth().height(50.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AdWebView(
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        html = ONTUNNEL_BANNER_HTML,
+                        baseUrl = ADSTERRA_PUBLISHER_SITE,
+                        openClickedLinksExternally = true
+                    )
+                }
+                HomeConfigLogsBottomBar(
+                    selectedTab = "LOGS",
+                    onHome = onBack,
+                    onConfig = onConfig,
+                    onLogs = {},
+                    onMore = onMore
+                )
+            }
         },
         topBar = {
             CenterAlignedTopAppBar(
@@ -2672,19 +2698,6 @@ private fun HomeServersScreen(
 
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {
-        // Keep the banner WebView mounted permanently. Do not let an iframe
-        // navigation or Compose state callback remove the banner from the screen.
-        Box(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            AdWebView(
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                html = ONTUNNEL_BANNER_HTML,
-                baseUrl = ADSTERRA_PUBLISHER_SITE,
-                openClickedLinksExternally = true
-            )
-        }
         // Keep the server heading fixed while only the server cards scroll.
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
