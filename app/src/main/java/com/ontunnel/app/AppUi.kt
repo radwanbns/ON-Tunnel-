@@ -2697,14 +2697,17 @@ private fun ServerCard(
         else -> TextMuted.copy(alpha = 0.14f)
     }
     val flagAndTitle = remember(entry.name) { splitFlag(entry.name) }
-    var showFailedStatus by remember(entry.id) { mutableStateOf(false) }
+    val hasFailedStatus = failed || ping == -1 || (ping != null && ping < 0)
+    var failedStatusDismissed by rememberSaveable(entry.id) { mutableStateOf(false) }
     LaunchedEffect(failed, ping) {
-        showFailedStatus = failed || ping == -1 || (ping != null && ping < 0)
-        if (showFailedStatus) {
+        if (!hasFailedStatus) {
+            failedStatusDismissed = false
+        } else if (!failedStatusDismissed) {
             delay(3000)
-            showFailedStatus = false
+            failedStatusDismissed = true
         }
     }
+    val showFailedStatus = hasFailedStatus && !failedStatusDismissed
 
     Box(
         Modifier.fillMaxWidth().combinedClickable(
