@@ -2611,6 +2611,13 @@ private fun HomeServersScreen(
             Spacer(Modifier.weight(1f))
             Text("Choose a server", color = TextMuted, fontSize = 13.sp)
         }
+        // Keep the banner outside the scrolling LazyColumn so it stays fixed.
+        Box(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AdMobTestBanner()
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
             state = listState,
@@ -2667,12 +2674,6 @@ private fun HomeServersScreen(
                             ErrorCard(error, onDismissError)
                         }
                     }
-                }
-            }
-            // Official Google test banner, shown above the server cards.
-            item(key = "admob_test_banner") {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    AdMobTestBanner()
                 }
             }
             // 4+ — servers
