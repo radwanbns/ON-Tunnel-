@@ -1998,14 +1998,22 @@ private fun isSubscriptionConfigured(): Boolean =
 private fun downloadSubscriptionBody(context: Context, url: String): String {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     val active = manager?.activeNetwork
+    val allInternetNetworks = manager?.allNetworks
+        ?.filter { network ->
+            manager.getNetworkCapabilities(network)
+                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        }.orEmpty()
+    // Prefer ON Tunnel's VPN network explicitly. The app itself is excluded from
+    // the VPN tunnel to prevent routing loops, so default URL.openConnection()
+    // would otherwise use the phone's underlying network.
+    val vpnNetworks = allInternetNetworks.filter { network ->
+        manager?.getNetworkCapabilities(network)
+            ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+    }
     val candidates = buildList {
-        if (active != null) add(active)
-        manager?.allNetworks
-            ?.filter { network ->
-                manager.getNetworkCapabilities(network)
-                    ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-            }
-            ?.forEach { network -> if (network !in this) add(network) }
+        vpnNetworks.forEach { if (it !in this) add(it) }
+        if (active != null && active !in this) add(active)
+        allInternetNetworks.forEach { if (it !in this) add(it) }
     }
     val routes: List<Network?> = if (candidates.isEmpty()) listOf(null) else candidates
     val failures = mutableListOf<String>()
@@ -2042,7 +2050,7 @@ private fun downloadSubscriptionBody(context: Context, url: String): String {
 }
 
 private fun fetchAndParseSubscription(context: Context, url: String): Result<List<ServerEntry>> = runCatching {
-    val body = downloadSubscriptionBody(context, url)
+    val body = SubscriptionSync.downloadBodyForForeground(context, url)
 
     val lines = tryDecodeSubscription(body).lines().map { it.trim() }.filter { it.isNotBlank() && !it.startsWith("#") }
     val entries = mutableListOf<ServerEntry>()
