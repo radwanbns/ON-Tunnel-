@@ -138,24 +138,24 @@ object ServerTransfer {
         return result
     }
 
-    /** True when the content uses the ON Tunnel .cot single-server container. */
-    fun isOtFile(text: String): Boolean = text.trimStart().startsWith(COT_HEADER + "\n")
+    /** True when the content uses the ON Tunnel .ot single-server container. */
+    fun isOtFile(text: String): Boolean = text.trimStart().startsWith(OT_HEADER + "\n")
 
     fun isLockedOtFile(text: String): Boolean =
         isOtFile(text) && text.trim().lineSequence().drop(1).firstOrNull() == "L"
 
     /**
      * Export one server with a UI lock flag but no password.
-     * Locked .cot files are read-only in ON Tunnel; their contents are not encrypted.
+     * Locked .ot files are read-only in ON Tunnel; their contents are not encrypted.
      */
     fun exportOt(entry: ServerEntry, locked: Boolean = false): String {
         val portable = entry.copy(noteHtml = "", locked = locked, subscription = false)
         val payload = if (locked) exportDeviceLocked(listOf(portable)) else export(listOf(portable))
         val encoded = Base64.encodeToString(payload.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-        return COT_HEADER + "\n" + (if (locked) "L" else "U") + "\n" + encoded
+        return OT_HEADER + "\n" + (if (locked) "L" else "U") + "\n" + encoded
     }
 
-    fun importOt(text: String): ServerEntry {
+    fun importOt(text: String, password: String? = null): ServerEntry {
         val raw = text.trim()
         require(isOtFile(raw)) { "Only ON Tunnel .ot files are supported" }
         val lines = raw.lineSequence().toList()
