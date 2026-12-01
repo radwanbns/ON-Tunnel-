@@ -350,9 +350,10 @@ private fun HomeAdPlacements() {
 
 @Composable
 private fun NativeLaunchAdDialog(onDismiss: () -> Unit) {
-    BackHandler(onBack = onDismiss)
+    // Keep the launch ad open until the user explicitly taps the X button.
+    BackHandler(onBack = { })
     androidx.compose.ui.window.Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { },
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
@@ -366,9 +367,6 @@ private fun NativeLaunchAdDialog(onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Advertisement", color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) {
-                        Text("Continue", color = Accent, fontWeight = FontWeight.Bold)
-                    }
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = "Close advertisement", tint = TextMain)
                     }
@@ -788,15 +786,6 @@ internal fun ONTunnelApp(
             showSmartLinkAd = true
         } else if (status == VpnStatus.Disconnected) {
             smartLinkShownThisConnection = false
-        }
-    }
-
-    // Show the Native launch placement once when the app opens, then
-    // continue to Home automatically even if the ad network does not respond.
-    LaunchedEffect(showNativeLaunchAd, internetAvailable) {
-        if (showNativeLaunchAd) {
-            delay(if (internetAvailable) 10000 else 1500)
-            showNativeLaunchAd = false
         }
     }
 
