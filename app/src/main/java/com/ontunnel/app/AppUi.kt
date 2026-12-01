@@ -447,6 +447,7 @@ internal fun ONTunnelApp(
     onIncomingFileHandled: () -> Unit
 ) {
     val context = LocalContext.current
+    val pinnedTopBarBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val store = remember { ServerStore(context) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -1001,6 +1002,7 @@ internal fun ONTunnelApp(
                         },
                         topBar = {
                             CenterAlignedTopAppBar(
+                                scrollBehavior = pinnedTopBarBehavior,
                                 title = {
                                     Text("ON Tunnel", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                                 },
@@ -1554,6 +1556,7 @@ private fun MoreScreen(
     onLogs: () -> Unit
 ) {
     val context = LocalContext.current
+    val pinnedTopBarBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val version = remember {
         try {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -1590,6 +1593,7 @@ private fun MoreScreen(
         containerColor = Bg,
         topBar = {
             CenterAlignedTopAppBar(
+                scrollBehavior = pinnedTopBarBehavior,
                 title = { Text("ON Tunnel", fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color.Transparent,
