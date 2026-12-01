@@ -5,6 +5,14 @@
 # Keep application classes and members stable for runtime/reflection safety.
 -keep class com.ontunnel.app.** { *; }
 
+# Start.io SDK (required by the official integration guide when using R8/ProGuard).
+-keep class com.startapp.** { *; }
+-keep class com.truenet.** { *; }
+-keepattributes Exceptions,InnerClasses,Signature,Deprecated,SourceFile,LineNumberTable,*Annotation*,EnclosingMethod
+-dontwarn android.webkit.JavascriptInterface
+-dontwarn com.startapp.**
+-dontwarn org.jetbrains.annotations.**
+
 # Native / JNI bridge.
 -keep class libv2ray.** { *; }
 -keep class go.** { *; }
