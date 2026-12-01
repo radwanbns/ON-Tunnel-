@@ -65,7 +65,7 @@ object ServerTransfer {
         root.optString("format") == LOCKED_FORMAT && root.optInt("version", -1) == VERSION
     }.getOrDefault(false)
 
-    fun requiresPasswordCot(text: String): Boolean = runCatching {
+    fun requiresPasswordOt(text: String): Boolean = runCatching {
         val lines = text.trim().lineSequence().toList()
         if (lines.firstOrNull() != OT_HEADER || lines.getOrNull(1) != "L") false
         else {
