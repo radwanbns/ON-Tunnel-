@@ -2766,6 +2766,7 @@ private fun ServerCard(
             Spacer(Modifier.width(8.dp))
             Row(
                 Modifier.weight(1f),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (flagAndTitle.first.isNotEmpty()) {
