@@ -629,7 +629,13 @@ internal fun ONTunnelApp(
         // Only built-in subscription entries are excluded from duplicate checks.
         val localServers = servers.filter { !it.subscription }
         val fresh = imported.filterNot { candidate ->
-            localServers.any { it.type == candidate.type && it.config == candidate.config }
+            // A locked import is a distinct read-only server from an unlocked copy
+            // of the same profile. Suppress only true duplicates with the same lock state.
+            localServers.any {
+                it.type == candidate.type &&
+                    it.config == candidate.config &&
+                    it.locked == candidate.locked
+            }
         }
         if (fresh.isEmpty()) { message("These servers are already imported"); return }
         saveServers(servers + fresh)
@@ -760,23 +766,8 @@ internal fun ONTunnelApp(
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Cannot read file")
             if (bytes.size > 5_000_000) error("Server file is too large")
             val text = String(bytes, Charsets.UTF_8)
-            if (ServerTransfer.isOtFile(text)) {
-                beginOtImport(text)
-            } else if (OvpnConfigTools.looksLikeOvpn(text)) {
-                openOvpnEditorFromText(text, displayName(context, uri)?.substringBeforeLast('.'))
-            } else if (ServerTransfer.isLockedUri(text)) {
-                if (ServerTransfer.requiresPasswordUri(text)) {
-                    pendingImportText = text
-                    passwordInput = ""
-                    passwordPurpose = "import_uri"
-                } else addImported(ServerTransfer.importText(text))
-            } else if (ServerTransfer.isLockedFile(text)) {
-                if (ServerTransfer.requiresPassword(text)) {
-                    pendingImportText = text
-                    passwordInput = ""
-                    passwordPurpose = "import_file"
-                } else addImported(ServerTransfer.importServers(text, preserveLock = true))
-            } else addImported(ServerTransfer.importText(text))
+            require(ServerTransfer.isOtFile(text)) { "Invalid .ot server file" }
+            beginOtImport(text)
         } catch (e: Exception) { message(e.message ?: "Could not import server file") }
     }
     val cotExportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.ontunnel.ot")) { uri: Uri? ->
@@ -1053,7 +1044,7 @@ internal fun ONTunnelApp(
                                             DropdownMenuItem(
                                                 text = { Text("Import server file") },
                                                 leadingIcon = { Icon(Icons.Default.FolderOpen, null) },
-                                                onClick = { menuOpen = false; serverFilePicker.launch(arrayOf("application/vnd.ontunnel.ot")) }
+                                                onClick = { menuOpen = false; serverFilePicker.launch(arrayOf("*/*")) }
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Export a server (.ot)") },
@@ -2926,48 +2917,55 @@ private fun ServerCard(
         }
 
         DropdownMenu(expanded = actionsOpen, onDismissRequest = { actionsOpen = false }) {
-            if (!entry.locked && !entry.subscription) {
+            if (entry.locked) {
+                // Imported locked servers are read-only: only allow local deletion.
+                if (!entry.subscription) {
+                    DropdownMenuItem(
+                        text = { Text("Delete server") },
+                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = RedErr) },
+                        onClick = { actionsOpen = false; onDelete() }
+                    )
+                }
+            } else {
+                if (!entry.subscription) {
+                    DropdownMenuItem(
+                        text = { Text("Edit server") },
+                        leadingIcon = { Icon(Icons.Default.Edit, null) },
+                        onClick = { actionsOpen = false; onEdit() }
+                    )
+                }
                 DropdownMenuItem(
-                    text = { Text("Edit server") },
-                    leadingIcon = { Icon(Icons.Default.Edit, null) },
-                    onClick = { actionsOpen = false; onEdit() }
+                    text = { Text("Copy server URI") },
+                    leadingIcon = { Icon(Icons.Default.Link, null) },
+                    onClick = { actionsOpen = false; onShareUri(false) }
                 )
-            }
-            DropdownMenuItem(
-                text = { Text(if (entry.locked) "Copy locked URI" else "Copy server URI") },
-                leadingIcon = { Icon(Icons.Default.Link, null) },
-                onClick = { actionsOpen = false; onShareUri(entry.locked) }
-            )
-            if (!entry.locked) {
                 DropdownMenuItem(
                     text = { Text("Copy locked URI") },
                     leadingIcon = { Icon(Icons.Default.Lock, null) },
                     onClick = { actionsOpen = false; onShareUri(true) }
                 )
-            }
-            DropdownMenuItem(
-                text = { Text("Copy server JSON") },
-                leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
-                onClick = { actionsOpen = false; onShareJson() }
-            )
-            if (!entry.locked && !entry.subscription) {
                 DropdownMenuItem(
-                    text = { Text("Export server (.ot)") },
-                    leadingIcon = { Icon(Icons.Default.FileDownload, null) },
-                    onClick = { actionsOpen = false; onExportCot() }
-                )
-            }
-            if (!entry.subscription) {
-                DropdownMenuItem(
-                    text = { Text("Duplicate server") },
+                    text = { Text("Copy server JSON") },
                     leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
-                    onClick = { actionsOpen = false; onDuplicate() }
+                    onClick = { actionsOpen = false; onShareJson() }
                 )
-                DropdownMenuItem(
-                    text = { Text("Delete server") },
-                    leadingIcon = { Icon(Icons.Default.Delete, null, tint = RedErr) },
-                    onClick = { actionsOpen = false; onDelete() }
-                )
+                if (!entry.subscription) {
+                    DropdownMenuItem(
+                        text = { Text("Export server (.ot)") },
+                        leadingIcon = { Icon(Icons.Default.FileDownload, null) },
+                        onClick = { actionsOpen = false; onExportCot() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Duplicate server") },
+                        leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+                        onClick = { actionsOpen = false; onDuplicate() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete server") },
+                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = RedErr) },
+                        onClick = { actionsOpen = false; onDelete() }
+                    )
+                }
             }
         }
     }
