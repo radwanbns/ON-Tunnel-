@@ -485,7 +485,7 @@ internal fun ONTunnelApp(
     var showServerPicker by remember { mutableStateOf(false) }
     val internetAvailable = rememberInternetAvailable()
     var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
-    var showNativeLaunchAd by rememberSaveable { mutableStateOf(true) }
+    var showHomeNativeAd by remember { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<EditorTarget?>(null) }
@@ -824,6 +824,27 @@ internal fun ONTunnelApp(
         if (status == VpnStatus.Connected || (status == VpnStatus.Connecting && statusDetail != null)) { onDisconnect(); return }
         val sel = servers.firstOrNull { it.id == selectedId }
         if (sel == null) message("Please select a server first") else onConnect(sel)
+    }
+
+    // Native ad is shown only while the Home tab is visible.
+    // First display waits 30 seconds; later displays have a 2-minute cooldown.
+    LaunchedEffect(currentTab, internetAvailable) {
+        showHomeNativeAd = false
+        if (currentTab == "HOME" && internetAvailable) {
+            val adPrefs = context.getSharedPreferences("ontunnel_ad_limits", Context.MODE_PRIVATE)
+            val lastShown = adPrefs.getLong("native_home_last_shown", 0L)
+            val now = System.currentTimeMillis()
+            val waitMs = if (lastShown == 0L) {
+                30_000L
+            } else {
+                (120_000L - (now - lastShown)).coerceAtLeast(0L)
+            }
+            if (waitMs > 0L) delay(waitMs)
+            if (currentTab == "HOME" && internetAvailable) {
+                adPrefs.edit().putLong("native_home_last_shown", System.currentTimeMillis()).apply()
+                showHomeNativeAd = true
+            }
+        }
     }
 
     // Show the connection SmartLink at most once every 30 minutes,
@@ -1172,17 +1193,14 @@ internal fun ONTunnelApp(
                             onRandom = ::selectRandom,
                             onRefresh = { runUpdate(auto = false) },
                             onAdd = { showAddSheet = true },
-                            serverManagementOnly = true
+                            serverManagementOnly = true,
+                            showNativeAd = showHomeNativeAd
                         )
                     }
                 }
 
 
             } // end else (no editor)
-
-            if (showNativeLaunchAd && internetAvailable) {
-                NativeLaunchAdDialog(onDismiss = { showNativeLaunchAd = false })
-            }
 
             if (internetAvailable && showSmartLinkAd) {
                 SmartLinkAdDialog(onDismiss = { showSmartLinkAd = false })
@@ -2634,7 +2652,8 @@ private fun HomeServersScreen(
     onRandom: () -> Unit,
     onRefresh: () -> Unit,
     onAdd: () -> Unit,
-    serverManagementOnly: Boolean = false
+    serverManagementOnly: Boolean = false,
+    showNativeAd: Boolean = false
 ) {
     val elapsed = rememberElapsed(status)
     val scope = rememberCoroutineScope()
@@ -2811,6 +2830,11 @@ private fun HomeServersScreen(
                         onDuplicate = { onDuplicate(entry) },
                         onDelete = { onDelete(entry) }
                     )
+                }
+            }
+            if (showNativeAd && serverManagementOnly) {
+                item(key = "home_native_ad") {
+                    HomeAdPlacements()
                 }
             }
         }
