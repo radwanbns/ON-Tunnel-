@@ -936,7 +936,7 @@ internal fun ONTunnelApp(
                 ) {
                     Scaffold(
                         containerColor = Color.Transparent,
-                        snackbarHost = { host ->
+                        snackbarHost = {
                             SnackbarHost(host) { data ->
                                 Text(
                                     data.visuals.message,
