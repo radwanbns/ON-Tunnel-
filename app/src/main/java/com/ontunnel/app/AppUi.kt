@@ -1613,26 +1613,6 @@ private fun MoreScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            val headShape = RoundedCornerShape(26.dp)
-            Row(
-                Modifier.fillMaxWidth().clip(headShape)
-                    .background(Brush.linearGradient(listOf(Accent.copy(alpha = 0.30f), SurfaceC)))
-                    .border(1.dp, Accent.copy(alpha = 0.30f), headShape)
-                    .padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier.size(56.dp).clip(CircleShape).background(Accent.copy(alpha = 0.22f)),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Default.Shield, null, tint = Accent, modifier = Modifier.size(30.dp)) }
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text("ON Tunnel", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Version $version", color = TextMuted, fontSize = 12.sp)
-                }
-            }
-        }
-        item {
             SettingsCard(title = "Appearance", icon = Icons.Default.Palette) {
                 ThemeTiles(themeMode, onThemeChange)
             }
@@ -1722,7 +1702,7 @@ private fun MoreScreen(
             }
         }
         item {
-            SettingsCard(title = "Social channels", icon = Icons.Default.Groups) {
+            SettingsCard(title = "Social network", icon = Icons.Default.Groups) {
                 socials.forEach { (label, url, icon) ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
@@ -1746,44 +1726,6 @@ private fun MoreScreen(
                     "Follow ON Tunnel on Facebook, YouTube, Telegram and WhatsApp.",
                     color = TextMuted, fontSize = 11.sp
                 )
-            }
-        }
-        item {
-            SettingsCard(title = "Support ON Tunnel", icon = Icons.Default.Favorite) {
-                Text(
-                    "If you enjoy using ON Tunnel, you can support its development with a voluntary donation through PayPal. Thank you for your support!",
-                    color = TextMuted,
-                    fontSize = 12.sp
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            try {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://paypal.me/radwanbenssaghir"))
-                                )
-                            } catch (_: Exception) {
-                                Toast.makeText(context, "Could not open PayPal", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.Favorite,
-                        contentDescription = "Donate",
-                        tint = Color(0xFF0070BA),
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Donate with PayPal", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text("paypal.me/radwanbenssaghir", color = TextMuted, fontSize = 11.sp)
-                    }
-                    Icon(Icons.Default.OpenInNew, contentDescription = "Open PayPal", tint = TextMuted, modifier = Modifier.size(18.dp))
-                }
             }
         }
         item {
