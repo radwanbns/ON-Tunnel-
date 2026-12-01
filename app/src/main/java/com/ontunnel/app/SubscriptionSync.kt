@@ -52,15 +52,17 @@ object SubscriptionSync {
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
+        // Poll periodically so newly published servers are discovered even
+        // when the user has not opened the app for several hours.
         val periodic = PeriodicWorkRequestBuilder<SubscriptionUpdateWorker>(
-            15, TimeUnit.MINUTES
+            6, TimeUnit.HOURS
         )
             .setConstraints(constraints)
             .build()
 
         WorkManager.getInstance(app).enqueueUniquePeriodicWork(
             UNIQUE_PERIODIC,
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             periodic
         )
 
@@ -114,6 +116,7 @@ object SubscriptionSync {
      * Fetch subscription and merge into local store.
      * @return number of new locked servers added, or -1 on failure / skip
      */
+    @Synchronized
     fun syncNow(context: Context): Int {
         if (!isConfigured()) return -1
         val now = System.currentTimeMillis()
@@ -121,11 +124,10 @@ object SubscriptionSync {
             Log.i(TAG, "Skip sync – last attempt was recent")
             return 0
         }
-        lastAttemptMs = now
-
         val result = fetchAndParse(context.applicationContext, SecureStrings.subscriptionUrl)
         return result.fold(
             onSuccess = { fresh ->
+                lastAttemptMs = System.currentTimeMillis()
                 val store = ServerStore(context)
                 val current = store.load()
                 // Only replace built-in subscription entries. Locally imported locked
