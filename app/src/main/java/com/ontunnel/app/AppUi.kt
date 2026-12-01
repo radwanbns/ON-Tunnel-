@@ -52,6 +52,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -844,6 +845,9 @@ internal fun ONTunnelApp(
         runUpdate(auto = true)
     }
 
+    // Recreate the full themed UI when Light/Dark changes so nested screens
+    // and embedded ad WebViews cannot retain surfaces from the previous mode.
+    key(dark) {
     MaterialTheme(colorScheme = appColorScheme(dark), shapes = AppShapes) {
         Surface(
             color = Bg,
@@ -1548,6 +1552,7 @@ internal fun ONTunnelApp(
                 )
             }
         }
+    }
     }
 }
 
