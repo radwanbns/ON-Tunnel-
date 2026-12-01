@@ -762,10 +762,14 @@ internal fun ONTunnelApp(
     val serverFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) try {
             val fileName = displayName(context, uri).orEmpty()
-            require(fileName.endsWith(".ot", ignoreCase = true)) { "Only .ot server files are supported" }
+            require(fileName.isBlank() || fileName.endsWith(".ot", ignoreCase = true)) {
+                "Only .ot server files are supported"
+            }
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Cannot read file")
             if (bytes.size > 5_000_000) error("Server file is too large")
             val text = String(bytes, Charsets.UTF_8)
+            // Some Android file providers do not expose a display name. In that case,
+            // validate the actual ON Tunnel .ot header instead of rejecting the file.
             require(ServerTransfer.isOtFile(text)) { "Invalid .ot server file" }
             beginOtImport(text)
         } catch (e: Exception) { message(e.message ?: "Could not import server file") }
