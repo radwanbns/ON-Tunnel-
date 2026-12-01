@@ -248,6 +248,10 @@ private fun AdWebView(
     AndroidView(
         modifier = modifier,
         factory = {
+            // Track the banner for this WebView instance. Once a real ad iframe
+            // has appeared, later iframe navigations must never hide the banner.
+            var bannerCheckStarted = false
+            var bannerEverVisible = false
             WebView(context).apply {
                 if (injectNativeAd) visibility = android.view.View.INVISIBLE
                 layoutParams = ViewGroup.LayoutParams(
@@ -275,16 +279,19 @@ private fun AdWebView(
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                         super.onPageFinished(view, finishedUrl)
-                        if (onAdVisibilityChanged != null && view != null) {
+                        if (onAdVisibilityChanged != null && view != null && !bannerCheckStarted) {
+                            bannerCheckStarted = true
                             fun checkBanner(attempt: Int) {
                                 view.evaluateJavascript(
                                     "(function(){var frames=document.querySelectorAll('iframe');for(var i=0;i<frames.length;i++){var f=frames[i];var r=f.getBoundingClientRect();var s=getComputedStyle(f);if(f.src && f.src !== 'about:blank' && r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden') return 'true';}return 'false';})()"
                                 ) { result ->
                                     val visible = result == "\"true\""
                                     if (visible) {
+                                        bannerEverVisible = true
                                         onAdVisibilityChanged(true)
                                     } else if (attempt >= 10) {
-                                        onAdVisibilityChanged(false)
+                                        // Collapse only when no ad iframe ever loaded.
+                                        if (!bannerEverVisible) onAdVisibilityChanged(false)
                                     } else {
                                         view.postDelayed({ checkBanner(attempt + 1) }, 1000)
                                     }
