@@ -103,6 +103,15 @@ private fun openTelegram(context: Context) {
     }
 }
 
+private fun openYouTube(context: Context) {
+    val url = SecureStrings.youtubeUrl
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, url, Toast.LENGTH_LONG).show()
+    }
+}
+
 @Composable
 private fun ServerPickerDialog(
     servers: List<ServerEntry>,
@@ -1138,7 +1147,7 @@ internal fun ONTunnelApp(
                 )
             }
 
-            // Show the launch advertisement first; show the Telegram invitation only after it is dismissed.
+            // Show the launch advertisement first, then offer both social channels with a skip option.
             if (showTelegram && (!internetAvailable || !showNativeLaunchAd)) {
                 AlertDialog(
                     onDismissRequest = { showTelegram = false },
@@ -1147,19 +1156,38 @@ internal fun ONTunnelApp(
                         Box(
                             Modifier.size(56.dp).clip(CircleShape).background(Accent.copy(alpha = 0.15f)),
                             contentAlignment = Alignment.Center
-                        ) { Icon(Icons.AutoMirrored.Filled.Send, null, tint = Accent, modifier = Modifier.size(28.dp)) }
+                        ) {
+                            Icon(Icons.Default.Groups, null, tint = Accent, modifier = Modifier.size(28.dp))
+                        }
                     },
-                    title = { Text("Join our Telegram channel", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
+                    title = { Text("Follow ON Tunnel", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
                     text = {
                         Text(
-                            "Get the latest servers, updates and support on @radouane_tech.",
+                            "Follow us on YouTube and Telegram for the latest servers, updates and support.",
                             color = TextMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                         )
                     },
                     confirmButton = {
-                        Button(onClick = { openTelegram(context); showTelegram = false }) { Text("Join Channel") }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(onClick = { openYouTube(context); showTelegram = false }) {
+                                Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("YouTube")
+                            }
+                            Button(onClick = { openTelegram(context); showTelegram = false }) {
+                                Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Telegram")
+                            }
+                        }
                     },
-                    dismissButton = { TextButton(onClick = { showTelegram = false }) { Text("Later") } }
+                    dismissButton = {
+                        TextButton(onClick = { showTelegram = false }) { Text("Skip") }
+                    }
                 )
             }
 
