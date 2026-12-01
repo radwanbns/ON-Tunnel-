@@ -42,6 +42,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -342,6 +344,7 @@ class MainActivity : ComponentActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             ONTunnelApp(
                 status = status,
                 statusDetail = statusDetail,
@@ -361,6 +364,7 @@ class MainActivity : ComponentActivity() {
                 incomingServerFileUri = incomingServerFileUri,
                 onIncomingFileHandled = { incomingServerFileUri = null }
             )
+            }
         }
     }
 
