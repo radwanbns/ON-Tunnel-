@@ -180,7 +180,8 @@ object ServerTransfer {
      * Base64 is encoding, not encryption: credentials remain recoverable.
      */
     fun isLockedUri(text: String): Boolean =
-        text.trim().startsWith("ontunnel://l/", ignoreCase = true) ||
+        text.trim().startsWith("ontunnel://l1/", ignoreCase = true) ||
+            text.trim().startsWith("ontunnel://l/", ignoreCase = true) ||
             text.trim().startsWith("ontunnel://locked/", ignoreCase = true)
 
     fun shareUri(entry: ServerEntry, locked: Boolean, password: String? = null): String {
