@@ -90,6 +90,10 @@ android {
         ?: listOf("arm64-v8a", "armeabi-v7a")
 
     packaging {
+        resources {
+            // Resolve duplicate metadata shipped by JSch and JSpecify.
+            excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        }
         jniLibs {
             if (!selectedAbisForPackaging.contains("x86")) {
                 excludes += setOf("**/x86/**", "**/x86_64/**")
