@@ -491,6 +491,10 @@ internal fun ONTunnelApp(
             val c = WindowCompat.getInsetsController(w, w.decorView)
             c.isAppearanceLightStatusBars = !dark
             c.isAppearanceLightNavigationBars = !dark
+            if (!dark) {
+                w.statusBarColor = android.graphics.Color.WHITE
+                w.navigationBarColor = android.graphics.Color.WHITE
+            }
         }
     }
 
@@ -933,13 +937,7 @@ internal fun ONTunnelApp(
                 val selected = servers.firstOrNull { it.id == selectedId }
 
                 Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            0f to Accent.copy(alpha = if (dark) 0.16f else 0.12f),
-                            0.55f to Bg,
-                            1f to Bg
-                        )
-                    )
+                    Modifier.fillMaxSize().background(Bg)
                 ) {
                     Scaffold(
                         modifier = Modifier.nestedScroll(pinnedTopBarBehavior.nestedScrollConnection),
@@ -1081,7 +1079,7 @@ internal fun ONTunnelApp(
                                     }
                                 },
                                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                                    containerColor = Color.Transparent,
+                                    containerColor = if (dark) SurfaceC else Color.White,
                                     titleContentColor = TextMain,
                                     navigationIconContentColor = TextMain,
                                     actionIconContentColor = TextMain
@@ -2849,10 +2847,7 @@ private fun ServerCard(
         Row(
             Modifier.fillMaxWidth()
                 .clip(shape)
-                .background(
-                    if (selected) Brush.horizontalGradient(listOf(Accent.copy(alpha = 0.20f), SurfaceHigh))
-                    else Brush.horizontalGradient(listOf(SurfaceC, SurfaceC))
-                )
+                .background(if (selected) SurfaceHigh else SurfaceC)
                 .border(BorderStroke(if (selected) 1.5.dp else 0.8.dp, ring), shape)
                 .padding(start = 9.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically
