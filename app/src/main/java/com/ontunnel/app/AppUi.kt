@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.TrafficStats
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Network
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
@@ -551,7 +552,7 @@ internal fun ONTunnelApp(
         }
         scope.launch {
             isUpdating = true
-            val result = withContext(Dispatchers.IO) { fetchAndParseSubscription(SUBSCRIPTION_URL) }
+            val result = withContext(Dispatchers.IO) { fetchAndParseSubscription(context, SUBSCRIPTION_URL) }
             isUpdating = false
             result.onSuccess { fresh ->
                 // Deduplicate subscription entries by actual profile, not display name.
@@ -602,7 +603,7 @@ internal fun ONTunnelApp(
                 }
                 if (!auto) {
                     val changed = added + updated + removed
-                    message(if (changed > 0) "Servers updated" else "Servers are up to date")
+                    message("Update Success")
                 }
             }.onFailure { e ->
                 if (!auto) message("Update failed: ${e.message}")
@@ -935,7 +936,7 @@ internal fun ONTunnelApp(
                 ) {
                     Scaffold(
                         containerColor = Color.Transparent,
-                        snackbarHost = { SnackbarHost(snackbar) },
+                        snackbarHost = { host ->\n                            SnackbarHost(host) { data ->\n                                Text(\n                                    data.visuals.message,\n                                    color = TextMain,\n                                    fontSize = 13.sp,\n                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)\n                                )\n                            }\n                        },
                         bottomBar = {
                             HomeConfigLogsBottomBar(
                                 selectedTab = "HOME",
@@ -1985,23 +1986,53 @@ private fun isSubscriptionConfigured(): Boolean =
         (SUBSCRIPTION_URL.startsWith(SecureStrings.httpPrefix) || SUBSCRIPTION_URL.startsWith(SecureStrings.httpsPrefix))
 
 /** Supports plain text (one link per line) and base64-encoded subscription bodies. */
+private fun downloadSubscriptionBody(url: String): String {
+    val manager = appConnectivityManager()
+    val active = manager?.activeNetwork
+    val candidates = buildList {
+        if (active != null) add(active)
+        manager?.allNetworks
+            ?.filter { network ->
+                val caps = manager.getNetworkCapabilities(network)
+                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            }
+            ?.forEach { if (it !in this) add(it) }
+    }
+    val routes: List<Network?> = if (candidates.isEmpty()) listOf(null) else candidates
+    val failures = mutableListOf<String>()
+
+    for (network in routes) {
+        repeat(3) { attempt ->
+            var connection: HttpURLConnection? = null
+            try {
+                connection = ((network?.openConnection(URL(url)) ?: URL(url).openConnection()) as HttpURLConnection).apply {
+                    connectTimeout = 60000
+                    readTimeout = 120000
+                    requestMethod = "GET"
+                    instanceFollowRedirects = true
+                    useCaches = false
+                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 ONTunnel/1.2")
+                    setRequestProperty("Accept", "text/plain, */*")
+                }
+                val code = connection.responseCode
+                if (code !in 200..299) error("HTTP $code")
+                val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }.trim()
+                if (body.isBlank()) error("Subscription is empty")
+                return body
+            } catch (e: Exception) {
+                failures += (e.message ?: "Network error")
+                if (attempt < 2) Thread.sleep(1500L * (attempt + 1))
+            } finally {
+                connection?.disconnect()
+            }
+        }
+    }
+    error(failures.lastOrNull() ?: "No internet route available")
+}
+
 private fun fetchAndParseSubscription(url: String): Result<List<ServerEntry>> = runCatching {
-    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-        connectTimeout = 20000
-        readTimeout = 20000
-        requestMethod = "GET"
-        instanceFollowRedirects = true
-        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 ONTunnel/1.2")
-        setRequestProperty("Accept", "text/plain, */*")
-    }
-    val code = conn.responseCode
-    if (code !in 200..299) {
-        conn.disconnect()
-        error("HTTP $code")
-    }
-    val body = conn.inputStream.bufferedReader().use { it.readText() }.trim()
-    conn.disconnect()
-    if (body.isBlank()) error("Subscription is empty")
+    val body = downloadSubscriptionBody(url)
 
     val lines = tryDecodeSubscription(body).lines().map { it.trim() }.filter { it.isNotBlank() && !it.startsWith("#") }
     val entries = mutableListOf<ServerEntry>()
