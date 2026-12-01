@@ -629,13 +629,13 @@ internal fun ONTunnelApp(
     }
 
     fun beginOtImport(text: String) {
-        if (ServerTransfer.requiresPasswordCot(text)) {
+        if (ServerTransfer.requiresPasswordOt(text)) {
             pendingImportText = text
             passwordInput = ""
-            passwordPurpose = "import_cot"
+            passwordPurpose = "import_ot"
             return
         }
-        try { addImported(listOf(ServerTransfer.importCot(text))) }
+        try { addImported(listOf(ServerTransfer.importOt(text))) }
         catch (e: Exception) { message(e.message ?: "Could not import .ot server") }
     }
 
@@ -709,8 +709,8 @@ internal fun ONTunnelApp(
                     if (bytes.size > 5_000_000) error("Server file is too large")
                     String(bytes, Charsets.UTF_8)
                 }
-                if (ServerTransfer.isCotFile(text)) {
-                    beginCotImport(text)
+                if (ServerTransfer.isOtFile(text)) {
+                    beginOtImport(text)
                 } else if (OvpnConfigTools.looksLikeOvpn(text)) {
                     openOvpnEditorFromText(text, displayName(context, uri)?.substringBeforeLast('.'))
                 } else if (ServerTransfer.isLockedUri(text)) {
@@ -751,8 +751,8 @@ internal fun ONTunnelApp(
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Cannot read file")
             if (bytes.size > 5_000_000) error("Server file is too large")
             val text = String(bytes, Charsets.UTF_8)
-            if (ServerTransfer.isCotFile(text)) {
-                beginCotImport(text)
+            if (ServerTransfer.isOtFile(text)) {
+                beginOtImport(text)
             } else if (OvpnConfigTools.looksLikeOvpn(text)) {
                 openOvpnEditorFromText(text, displayName(context, uri)?.substringBeforeLast('.'))
             } else if (ServerTransfer.isLockedUri(text)) {
@@ -1280,9 +1280,9 @@ internal fun ONTunnelApp(
                         if (OvpnConfigTools.looksLikeOvpn(text)) {
                             showPaste = false
                             openOvpnEditorFromText(text)
-                        } else if (ServerTransfer.isCotFile(text)) {
+                        } else if (ServerTransfer.isOtFile(text)) {
                             try {
-                                beginCotImport(text)
+                                beginOtImport(text)
                                 showPaste = false
                             } catch (e: Exception) {
                                 Toast.makeText(context, e.message ?: "Invalid .ot file", Toast.LENGTH_LONG).show()
@@ -1394,7 +1394,7 @@ internal fun ONTunnelApp(
                         Text(
                             when (passwordPurpose) {
                                 "export_uri" -> "Set password for locked URI"
-                                "export_cot" -> "Set password for locked .ot"
+                                "export_ot" -> "Set password for locked .ot"
                                 else -> "Unlock server"
                             },
                             color = TextMain
@@ -1403,7 +1403,7 @@ internal fun ONTunnelApp(
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                if (passwordPurpose == "export_uri" || passwordPurpose == "export_cot")
+                                if (passwordPurpose == "export_uri" || passwordPurpose == "export_ot")
                                     "Choose a password with at least 6 characters. Share it separately with the recipient."
                                 else "Enter the password chosen by the server owner.",
                                 color = TextMuted,
@@ -1430,7 +1430,7 @@ internal fun ONTunnelApp(
                                         Toast.makeText(context, "Encrypted locked URI copied", Toast.LENGTH_SHORT).show()
                                         pendingShareEntry = null
                                     }
-                                    "export_cot" -> {
+                                    "export_ot" -> {
                                         val entry = pendingCotExportEntry ?: error("No server selected")
                                         cotExportText = ServerTransfer.exportOt(entry, true)
                                         val safeName = entry.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -1442,7 +1442,7 @@ internal fun ONTunnelApp(
                                         val pending = pendingImportText ?: error("Missing file")
                                         val imported = when (passwordPurpose) {
                                             "import_uri" -> ServerTransfer.importText(pending, passwordInput)
-                                            "import_cot" -> listOf(ServerTransfer.importCot(pending, passwordInput))
+                                            "import_ot" -> listOf(ServerTransfer.importOt(pending, passwordInput))
                                             else -> ServerTransfer.importServers(pending, passwordInput, preserveLock = true)
                                         }
                                         addImported(imported)
@@ -1454,7 +1454,7 @@ internal fun ONTunnelApp(
                             } catch (e: Exception) { message(e.message ?: "Transfer failed") }
                         }) {
                             Text(
-                                if (passwordPurpose == "export_uri" || passwordPurpose == "export_cot")
+                                if (passwordPurpose == "export_uri" || passwordPurpose == "export_ot")
                                     "Encrypt and continue" else "Unlock and import",
                                 color = Accent
                             )
