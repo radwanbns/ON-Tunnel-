@@ -310,38 +310,6 @@ private fun HomeAdPlacements() {
 }
 
 @Composable
-private fun NativeLaunchAdDialog(onDismiss: () -> Unit) {
-    BackHandler(onBack = onDismiss)
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            shape = RoundedCornerShape(0.dp),
-            color = SurfaceC
-        ) {
-            Column(Modifier.fillMaxSize().padding(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Advertisement", color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close advertisement", tint = TextMain)
-                    }
-                }
-                AdWebView(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    html = ONTUNNEL_NATIVE_HTML,
-                    openClickedLinksExternally = true
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun SmartLinkAdDialog(onDismiss: () -> Unit) {
     BackHandler(onBack = onDismiss)
     androidx.compose.ui.window.Dialog(
@@ -416,7 +384,6 @@ internal fun ONTunnelApp(
     var showServerPicker by remember { mutableStateOf(false) }
     val internetAvailable = rememberInternetAvailable()
     var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
-    var showNativeLaunchAd by rememberSaveable { mutableStateOf(true) }
     var smartLinkShownThisConnection by rememberSaveable { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
@@ -1035,10 +1002,6 @@ internal fun ONTunnelApp(
 
 
             } // end else (no editor)
-
-            if (internetAvailable && showNativeLaunchAd) {
-                NativeLaunchAdDialog(onDismiss = { showNativeLaunchAd = false })
-            }
 
             if (internetAvailable && showSmartLinkAd) {
                 SmartLinkAdDialog(onDismiss = { showSmartLinkAd = false })
