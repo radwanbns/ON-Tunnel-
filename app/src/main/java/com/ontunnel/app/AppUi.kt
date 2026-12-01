@@ -510,7 +510,7 @@ internal fun ONTunnelApp(
         }
     }
 
-    fun message(text: String) { scope.launch { snackbar.showSnackbar(text) } }
+    fun message(text: String) { scope.launch { snackbar.showSnackbar(message = text, duration = SnackbarDuration.Short) } }
 
     fun saveServers(list: List<ServerEntry>) {
         servers = list
