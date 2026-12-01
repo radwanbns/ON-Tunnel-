@@ -295,18 +295,18 @@ private fun AdWebView(
 
 @Composable
 private fun HomeAdPlacements() {
-    val internetAvailable = rememberInternetAvailable()
-    if (internetAvailable) {
-        AdWebView(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
-                .padding(vertical = 8.dp),
-            html = ONTUNNEL_NATIVE_HTML,
-            baseUrl = ADSTERRA_PUBLISHER_SITE,
-            openClickedLinksExternally = true
-        )
-    }
+    // Always create the Native WebView on the home screen. The previous
+    // connectivity gate could keep the ad hidden when Android had not yet
+    // reported a validated network, even though the WebView could load it.
+    AdWebView(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(300.dp)
+            .padding(vertical = 8.dp),
+        html = ONTUNNEL_NATIVE_HTML,
+        baseUrl = ADSTERRA_PUBLISHER_SITE,
+        openClickedLinksExternally = true
+    )
 }
 
 @Composable
