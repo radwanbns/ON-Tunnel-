@@ -325,29 +325,6 @@ private fun AdWebView(
 
 
 @Composable
-private fun DeferredBannerAdSlot() {
-    var ready by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        delay(350L)
-        ready = true
-    }
-    Box(
-        Modifier.fillMaxWidth().height(50.dp).background(if (Pal.dark) Bg else Color.White),
-        contentAlignment = Alignment.Center
-    ) {
-        if (ready) {
-            AdWebView(
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                html = ONTUNNEL_BANNER_HTML,
-                baseUrl = ADSTERRA_PUBLISHER_SITE,
-                openClickedLinksExternally = true
-            )
-        }
-    }
-}
-
-@Composable
 private fun SmartLinkAdDialog(onDismiss: () -> Unit) {
     BackHandler(onBack = onDismiss)
     androidx.compose.ui.window.Dialog(
@@ -944,15 +921,12 @@ internal fun ONTunnelApp(
                             }
                         },
                         bottomBar = {
-                            Column {
-                                DeferredBannerAdSlot()
-                                HomeConfigLogsBottomBar(
-                                    selectedTab = "HOME",
-                                    onHome = { currentTab = "HOME" },
-                                    onConfig = { currentTab = "HOME" },
-                                    onLogs = { currentTab = "LOGS" }
-                                )
-                            }
+                            HomeConfigLogsBottomBar(
+                                selectedTab = "HOME",
+                                onHome = { currentTab = "HOME" },
+                                onConfig = { currentTab = "HOME" },
+                                onLogs = { currentTab = "LOGS" }
+                            )
                         },
                         topBar = {
                             CenterAlignedTopAppBar(
@@ -2122,16 +2096,13 @@ private fun LogsScreen(onBack: () -> Unit, onConfig: () -> Unit, onMore: () -> U
     Scaffold(
         containerColor = Bg,
         bottomBar = {
-            Column {
-                DeferredBannerAdSlot()
-                HomeConfigLogsBottomBar(
-                    selectedTab = "LOGS",
-                    onHome = onBack,
-                    onConfig = onConfig,
-                    onLogs = {},
-                    onMore = onMore
-                )
-            }
+            HomeConfigLogsBottomBar(
+                selectedTab = "LOGS",
+                onHome = onBack,
+                onConfig = onConfig,
+                onLogs = {},
+                onMore = onMore
+            )
         },
         topBar = {
             CenterAlignedTopAppBar(
