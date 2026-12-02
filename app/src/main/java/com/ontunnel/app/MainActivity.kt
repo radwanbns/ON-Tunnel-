@@ -329,17 +329,6 @@ class MainActivity : ComponentActivity() {
                 android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
         }
-        // Android 12+ draws its system splash before onCreate. Update that
-        // splash surface to the app's saved theme (not the phone's night mode).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            splashScreen.setOnExitAnimationListener { splash ->
-                splash.view.setBackgroundColor(
-                    if (launchDark) android.graphics.Color.rgb(11, 18, 32)
-                    else android.graphics.Color.rgb(244, 247, 251)
-                )
-                splash.remove()
-            }
-        }
         window.setBackgroundDrawableResource(
             if (launchDark) R.drawable.splash_screen_dark else R.drawable.splash_screen_light
         )
