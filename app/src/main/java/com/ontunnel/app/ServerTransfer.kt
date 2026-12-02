@@ -187,7 +187,7 @@ object ServerTransfer {
     fun shareUri(entry: ServerEntry, locked: Boolean, password: String? = null): String {
         if (locked) {
             val portable = entry.copy(locked = true, subscription = false)
-            val encrypted = exportDeviceLocked(listOf(portable))
+            val encrypted = exportDeviceLocked(listOf(portable), compactSingleServer = true)
             val root = JSONObject(encrypted)
             val iv = Base64.decode(root.getString("iv"), Base64.DEFAULT)
             val data = Base64.decode(root.getString("data"), Base64.DEFAULT)
@@ -314,13 +314,29 @@ object ServerTransfer {
     } catch (_: Exception) { value }
 
 
-    private fun exportDeviceLocked(entries: List<ServerEntry>): String {
+    private fun exportDeviceLocked(
+        entries: List<ServerEntry>,
+        compactSingleServer: Boolean = false
+    ): String {
         require(entries.isNotEmpty()) { "There are no servers to export" }
-        val payload = JSONObject()
-            .put("format", FORMAT)
-            .put("version", VERSION)
-            .put("servers", JSONArray().also { a -> entries.forEach { a.put(it.toJson()) } })
-            .toString()
+        val payload = if (compactSingleServer) {
+            require(entries.size == 1) { "Compact locked URI supports one server" }
+            val entry = entries.single()
+            val compactConfig = runCatching { JSONObject(entry.config).toString() }
+                .getOrDefault(entry.config)
+            JSONObject()
+                .put("name", entry.name)
+                .put("config", compactConfig)
+                .put("type", entry.type)
+                .apply { if (entry.uri.isNotBlank()) put("uri", entry.uri) }
+                .toString()
+        } else {
+            JSONObject()
+                .put("format", FORMAT)
+                .put("version", VERSION)
+                .put("servers", JSONArray().also { a -> entries.forEach { a.put(it.toJson()) } })
+                .toString()
+        }
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, deviceLockKey(), GCMParameterSpec(128, iv))
