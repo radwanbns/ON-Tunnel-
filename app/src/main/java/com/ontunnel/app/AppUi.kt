@@ -1176,14 +1176,23 @@ internal fun ONTunnelApp(
                                     horizontalArrangement = Arrangement.SpaceEvenly,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    TextButton(onClick = { showTelegram = false; openYouTube(context) }) {
-                                        Text("YouTube")
+                                    TextButton(
+                                        onClick = { showTelegram = false; openYouTube(context) },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp)
+                                    ) {
+                                        Text("YOUTUBE", fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                     }
-                                    TextButton(onClick = { showTelegram = false; openTelegram(context) }) {
-                                        Text("Telegram")
+                                    TextButton(
+                                        onClick = { showTelegram = false; openTelegram(context) },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp)
+                                    ) {
+                                        Text("TELEGRAM", fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                     }
-                                    TextButton(onClick = { showTelegram = false }) {
-                                        Text("Later", color = TextMuted)
+                                    TextButton(
+                                        onClick = { showTelegram = false },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp)
+                                    ) {
+                                        Text("LATER", color = TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                     }
                                 }
                             }
