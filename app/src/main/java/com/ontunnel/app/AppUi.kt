@@ -1125,6 +1125,7 @@ internal fun ONTunnelApp(
 
             if (updateDownloading) {
                 AlertDialog(
+                    shape = RoundedCornerShape(20.dp),
                     onDismissRequest = { },
                     containerColor = SurfaceC,
                     title = { Text("Downloading ON Tunnel", fontWeight = FontWeight.Bold) },
@@ -1141,6 +1142,7 @@ internal fun ONTunnelApp(
 
             if (showTelegram) {
                 AlertDialog(
+                    shape = RoundedCornerShape(20.dp),
                     onDismissRequest = { showTelegram = false },
                     containerColor = SurfaceC,
                     icon = {
@@ -1173,6 +1175,7 @@ internal fun ONTunnelApp(
 
             appUpdate?.takeIf { !showTelegram && !updateDownloading }?.let { update ->
                 AlertDialog(
+                    shape = RoundedCornerShape(20.dp),
                     onDismissRequest = onDismissAppUpdate,
                     containerColor = SurfaceC,
                     title = { Text("ON Tunnel update available", fontWeight = FontWeight.Bold) },
@@ -1188,6 +1191,7 @@ internal fun ONTunnelApp(
 
             if (ovpnMissing && !showTelegram) {
                 AlertDialog(
+                    shape = RoundedCornerShape(20.dp),
                     onDismissRequest = onDismissOvpnMissing,
                     containerColor = SurfaceC,
                     icon = { Icon(Icons.Default.VpnKey, null, tint = Accent, modifier = Modifier.size(30.dp)) },
@@ -1288,6 +1292,7 @@ internal fun ONTunnelApp(
 
             if (cotExportEntry != null) {
                 AlertDialog(
+                    shape = RoundedCornerShape(20.dp),
                     onDismissRequest = { cotExportEntry = null },
                     containerColor = SurfaceC,
                     title = { Text("Export server as .ot", color = TextMain, fontWeight = FontWeight.Bold) },
@@ -1335,6 +1340,7 @@ internal fun ONTunnelApp(
 
             if (passwordPurpose != null) {
                 AlertDialog(
+                    shape = RoundedCornerShape(20.dp),
                     onDismissRequest = {
                         passwordPurpose = null
                         pendingImportText = null
@@ -1465,6 +1471,7 @@ internal fun ONTunnelApp(
 
             if (confirmDeleteAll) {
                 AlertDialog(
+                    shape = RoundedCornerShape(20.dp),
                     onDismissRequest = { confirmDeleteAll = false },
                     containerColor = SurfaceC,
                     title = { Text("Delete added servers?") },
@@ -1935,6 +1942,7 @@ private fun PasteDialog(
 ) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
+                    shape = RoundedCornerShape(20.dp),
         onDismissRequest = onDismiss,
         containerColor = SurfaceC,
         title = { Text(title, fontWeight = FontWeight.Bold) },
