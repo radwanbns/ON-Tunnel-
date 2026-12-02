@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 internal enum class VpnStatus { Disconnected, Connecting, Connected, Disconnecting }
 
@@ -70,6 +71,16 @@ private const val OVPN_MAX_AUTO_RETRIES = 8
 private const val OVPN_STUCK_MS = 30_000L
 
 class MainActivity : ComponentActivity() {
+    // ON Tunnel is an English-only app. Do not inherit RTL layout direction
+    // from an Arabic device locale; keep dialogs and buttons stable in LTR.
+    override fun attachBaseContext(newBase: Context) {
+        val configuration = android.content.res.Configuration(newBase.resources.configuration)
+        val english = Locale.ENGLISH
+        configuration.setLocale(english)
+        configuration.setLayoutDirection(english)
+        super.attachBaseContext(newBase.createConfigurationContext(configuration))
+    }
+
     private var pendingConfig: String? = null
     private var incomingServerFileUri by mutableStateOf<Uri?>(null)
     private var status by mutableStateOf(if (ONTunnelVpnService.running) VpnStatus.Connected else VpnStatus.Disconnected)
