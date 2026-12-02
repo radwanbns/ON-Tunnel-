@@ -236,24 +236,6 @@ private fun rememberInternetAvailable(): Boolean {
 }
 
 @Composable
-private fun BannerAdSlot() {
-    var ready by remember { mutableStateOf(false) }
-    // Let the main Compose screen draw before creating the WebView.
-    LaunchedEffect(Unit) {
-        delay(1200L)
-        ready = true
-    }
-    if (ready) {
-        AdWebView(
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            html = ONTUNNEL_BANNER_HTML,
-            baseUrl = ADSTERRA_PUBLISHER_SITE,
-            openClickedLinksExternally = true
-        )
-    }
-}
-
-@Composable
 private fun AdWebView(
     modifier: Modifier,
     html: String? = null,
@@ -945,7 +927,12 @@ internal fun ONTunnelApp(
                                     Modifier.fillMaxWidth().height(50.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    BannerAdSlot()
+                                    AdWebView(
+                                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                                        html = ONTUNNEL_BANNER_HTML,
+                                        baseUrl = ADSTERRA_PUBLISHER_SITE,
+                                        openClickedLinksExternally = true
+                                    )
                                 }
                                 HomeConfigLogsBottomBar(
                                     selectedTab = "HOME",
