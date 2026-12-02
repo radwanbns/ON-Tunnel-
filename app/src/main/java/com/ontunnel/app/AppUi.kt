@@ -1144,62 +1144,33 @@ internal fun ONTunnelApp(
 
             if (showTelegram) {
                 AlertDialog(
-                    shape = RoundedCornerShape(20.dp),
                     onDismissRequest = { showTelegram = false },
                     containerColor = SurfaceC,
                     icon = {
-                        Image(
-                            painter = painterResource(R.drawable.splash_logo),
-                            contentDescription = "ON Tunnel",
-                            modifier = Modifier.size(58.dp).clip(CircleShape)
-                        )
-                    },
-                    title = { Text("Join our channels", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
-                    text = {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        Box(
+                            Modifier.size(56.dp).clip(CircleShape).background(Accent.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                "Follow ON Tunnel on YouTube and Telegram for the latest servers and updates.",
-                                color = TextMuted, textAlign = TextAlign.Center
-                            )
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                color = Accent.copy(alpha = 0.08f),
-                                border = BorderStroke(1.dp, Accent.copy(alpha = 0.18f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                                    horizontalArrangement = Arrangement.SpaceEvenly,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    TextButton(
-                                        onClick = { showTelegram = false; openYouTube(context) },
-                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp)
-                                    ) {
-                                        Text("YOUTUBE", fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    }
-                                    TextButton(
-                                        onClick = { showTelegram = false; openTelegram(context) },
-                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp)
-                                    ) {
-                                        Text("TELEGRAM", fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    }
-                                    TextButton(
-                                        onClick = { showTelegram = false },
-                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp)
-                                    ) {
-                                        Text("LATER", color = TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    }
-                                }
-                            }
+                            Icon(Icons.AutoMirrored.Filled.Send, null, tint = Accent, modifier = Modifier.size(27.dp))
                         }
                     },
-                    confirmButton = {},
-                    dismissButton = {}
+                    title = { Text("Join our Telegram channel", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
+                    text = {
+                        Text(
+                            "Get the latest servers, updates and support for ON Tunnel.",
+                            color = TextMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = { showTelegram = false; openTelegram(context) }) {
+                            Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Join Channel")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showTelegram = false }) { Text("Later") }
+                    }
                 )
             }
 
