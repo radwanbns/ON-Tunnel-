@@ -325,6 +325,29 @@ private fun AdWebView(
 
 
 @Composable
+private fun DeferredBannerAdSlot() {
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        delay(350L)
+        ready = true
+    }
+    Box(
+        Modifier.fillMaxWidth().height(50.dp).background(if (Pal.dark) Bg else Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+        if (ready) {
+            AdWebView(
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                html = ONTUNNEL_BANNER_HTML,
+                baseUrl = ADSTERRA_PUBLISHER_SITE,
+                openClickedLinksExternally = true
+            )
+        }
+    }
+}
+
+@Composable
 private fun SmartLinkAdDialog(onDismiss: () -> Unit) {
     BackHandler(onBack = onDismiss)
     androidx.compose.ui.window.Dialog(
@@ -921,14 +944,15 @@ internal fun ONTunnelApp(
                             }
                         },
                         bottomBar = {
-                            // Keep WebView banner initialization off the Home startup path.
-                            // The banner remains available on the Logs screen.
-                            HomeConfigLogsBottomBar(
-                                selectedTab = "HOME",
-                                onHome = { currentTab = "HOME" },
-                                onConfig = { currentTab = "HOME" },
-                                onLogs = { currentTab = "LOGS" }
-                            )
+                            Column {
+                                DeferredBannerAdSlot()
+                                HomeConfigLogsBottomBar(
+                                    selectedTab = "HOME",
+                                    onHome = { currentTab = "HOME" },
+                                    onConfig = { currentTab = "HOME" },
+                                    onLogs = { currentTab = "LOGS" }
+                                )
+                            }
                         },
                         topBar = {
                             CenterAlignedTopAppBar(
@@ -2099,17 +2123,7 @@ private fun LogsScreen(onBack: () -> Unit, onConfig: () -> Unit, onMore: () -> U
         containerColor = Bg,
         bottomBar = {
             Column {
-                Box(
-                    Modifier.fillMaxWidth().height(50.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AdWebView(
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        html = ONTUNNEL_BANNER_HTML,
-                        baseUrl = ADSTERRA_PUBLISHER_SITE,
-                        openClickedLinksExternally = true
-                    )
-                }
+                DeferredBannerAdSlot()
                 HomeConfigLogsBottomBar(
                     selectedTab = "LOGS",
                     onHome = onBack,
