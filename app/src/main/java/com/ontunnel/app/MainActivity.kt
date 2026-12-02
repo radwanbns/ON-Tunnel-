@@ -346,11 +346,6 @@ class MainActivity : ComponentActivity() {
             val update = AppUpdater.checkForUpdate(this)
             if (update != null) runOnUiThread { availableAppUpdate = update }
         }.start()
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             ONTunnelApp(
@@ -372,6 +367,15 @@ class MainActivity : ComponentActivity() {
                 incomingServerFileUri = incomingServerFileUri,
                 onIncomingFileHandled = { incomingServerFileUri = null }
             )
+            }
+        }
+        // Show the notification permission request only after Compose has drawn
+        // the first screen, so startup never pauses on an empty activity window.
+        window.decorView.post {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }
