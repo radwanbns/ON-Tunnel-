@@ -198,15 +198,6 @@ private fun ServerPickerDialog(
     }
 }
 
-// Approved publisher domain in the Adsterra panel (must match exactly).
-private const val ADSTERRA_PUBLISHER_SITE = "https://config-download.blogspot.com/"
-
-// Banner HTML loaded with the publisher site as baseURL (origin/referrer for Adsterra).
-private const val ONTUNNEL_BANNER_HTML = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="referrer" content="origin"><style>html,body{margin:0;padding:0;width:728px;height:90px;overflow:hidden;background:__ONTUNNEL_AD_BG__}body{position:absolute;top:0;left:0;transform-origin:top left}iframe{border:0!important;display:block!important;width:728px!important;height:90px!important;max-width:none!important}</style></head><body><script>(function(){function fit(){var s=Math.min(1,window.innerWidth/728);document.body.style.transform='scale('+s+')';}fit();window.addEventListener('resize',fit);var observer=new MutationObserver(function(){document.querySelectorAll('iframe').forEach(function(frame){frame.style.setProperty('width','728px','important');frame.style.setProperty('height','90px','important');frame.style.setProperty('max-width','none','important');});});observer.observe(document.body,{childList:true,subtree:true});})();</script><script>window.atOptions={'key':'674b48e6ee7672b204df0a7bd238fd7b','format':'iframe','height':90,'width':728,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/674b48e6ee7672b204df0a7bd238fd7b"></script></body></html>"""
-
-
-private const val ONTUNNEL_SMARTLINK = "https://asiafilm.org/4/7b0958aa0beec71b026e4ee5b017f0c5"
-
 private fun hasValidatedInternet(context: Context): Boolean {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         ?: return false
@@ -240,7 +231,7 @@ private fun AdWebView(
     modifier: Modifier,
     html: String? = null,
     url: String? = null,
-    baseUrl: String = "https://bellnewyork.org/",
+    baseUrl: String = SecureStrings.adsterraPublisherSite,
     openClickedLinksExternally: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -319,7 +310,7 @@ private fun SmartLinkAdDialog(onDismiss: () -> Unit) {
                 }
                 AdWebView(
                     modifier = Modifier.fillMaxWidth().weight(1f),
-                    url = ONTUNNEL_SMARTLINK,
+                    url = SecureStrings.smartlinkUrl,
                     openClickedLinksExternally = true
                 )
             }
@@ -902,8 +893,8 @@ internal fun ONTunnelApp(
                                 ) {
                                     AdWebView(
                                         modifier = Modifier.fillMaxWidth().height(50.dp),
-                                        html = ONTUNNEL_BANNER_HTML,
-                                        baseUrl = ADSTERRA_PUBLISHER_SITE,
+                                        html = SecureStrings.adBannerHtml,
+                                        baseUrl = SecureStrings.adsterraPublisherSite,
                                         openClickedLinksExternally = true
                                     )
                                 }
@@ -2122,8 +2113,8 @@ private fun LogsScreen(onBack: () -> Unit, onConfig: () -> Unit, onMore: () -> U
                 ) {
                     AdWebView(
                         modifier = Modifier.fillMaxWidth().height(50.dp),
-                        html = ONTUNNEL_BANNER_HTML,
-                        baseUrl = ADSTERRA_PUBLISHER_SITE,
+                        html = SecureStrings.adBannerHtml,
+                        baseUrl = SecureStrings.adsterraPublisherSite,
                         openClickedLinksExternally = true
                     )
                 }
