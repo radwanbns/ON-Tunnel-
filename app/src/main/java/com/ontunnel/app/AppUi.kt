@@ -2820,12 +2820,8 @@ private fun ServerCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    when {
-                        entry.isSsh -> Icons.Default.VpnKey
-                        entry.isOpenVpn -> Icons.Default.Shield
-                        else -> Icons.Default.Dns
-                    },
-                    contentDescription = "Server type",
+                    Icons.Default.Dns,
+                    contentDescription = "Server",
                     tint = if (connected) GreenOk else Accent,
                     modifier = Modifier.size(18.dp)
                 )
