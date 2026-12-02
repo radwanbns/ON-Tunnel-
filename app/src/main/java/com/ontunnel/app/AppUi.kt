@@ -487,7 +487,7 @@ internal fun ONTunnelApp(
                 val newKeys = newLocked.map { profileKey(it) }.toSet()
                 val removed = oldSubscription.count { profileKey(it) !in newKeys }
                 val manual = servers.filter { !it.subscription && it !in legacySubscription }
-                val merged = newLocked + manual
+                val merged = manual + newLocked
                 // Apply subscription changes immediately for both automatic and manual checks.
                 // Keep the currently selected server whenever its ID still exists.
                 saveServers(merged)
