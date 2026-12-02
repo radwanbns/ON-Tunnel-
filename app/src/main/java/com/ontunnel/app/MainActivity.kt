@@ -307,6 +307,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Match the launch splash background to the app's saved theme preference.
+        val launchThemeMode = getSharedPreferences("on_tunnel_servers", MODE_PRIVATE)
+            .getString("theme_mode", "system").orEmpty().lowercase()
+        val launchDark = when (launchThemeMode) {
+            "dark" -> true
+            "light" -> false
+            else -> (resources.configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        window.setBackgroundDrawableResource(
+            if (launchDark) R.drawable.splash_screen_dark else R.drawable.splash_screen_light
+        )
         // Draw the app background behind Android system bars so dark mode also
         // covers the status and navigation areas on Android 15+.
         WindowCompat.setDecorFitsSystemWindows(window, false)
