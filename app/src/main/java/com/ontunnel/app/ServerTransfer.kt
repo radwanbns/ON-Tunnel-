@@ -342,7 +342,12 @@ object ServerTransfer {
 
     private fun gzip(value: String): ByteArray {
         val output = ByteArrayOutputStream()
-        GZIPOutputStream(output).use { it.write(value.toByteArray(Charsets.UTF_8)) }
+        val gzip = object : GZIPOutputStream(output) {
+            init {
+                def.setLevel(java.util.zip.Deflater.BEST_COMPRESSION)
+            }
+        }
+        gzip.use { it.write(value.toByteArray(Charsets.UTF_8)) }
         return output.toByteArray()
     }
 
