@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -280,15 +281,25 @@ class MainActivity : ComponentActivity() {
     }
 
     private var tamperDetected by mutableStateOf(false)
+    // Keep the screen responsive while the native integrity check runs off the UI thread.
+    private var integrityVerified by mutableStateOf(false)
 
     override fun onResume() {
         super.onResume()
-        // Re-check the installed APK certificate whenever the activity returns.
-        if (!AppIntegrity.isAppValid(this)) {
-            finishAffinity()
-            android.os.Process.killProcess(android.os.Process.myPid())
-            return
-        }
+        // Verify in the background so native certificate checks never block the first frame.
+        integrityVerified = false
+        Thread {
+            val valid = AppIntegrity.isAppValid(applicationContext)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (valid) {
+                    integrityVerified = true
+                } else {
+                    finishAffinity()
+                    android.os.Process.killProcess(android.os.Process.myPid())
+                }
+            }
+        }.start()
         if (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()) {
             installDownloadedUpdate()
         }
@@ -305,12 +316,7 @@ class MainActivity : ComponentActivity() {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
         }
-        // Close the app immediately if its signing certificate does not match.
-        if (!AppIntegrity.isAppValid(this)) {
-            finishAffinity()
-            android.os.Process.killProcess(android.os.Process.myPid())
-            return
-        }
+        // Integrity verification is performed asynchronously in onResume.
         tamperDetected = false
         if (intent?.action == Intent.ACTION_VIEW) incomingServerFileUri = intent.data
         val savedProto = getSharedPreferences("on_tunnel_core", MODE_PRIVATE).getString("active_proto", "").orEmpty()
@@ -347,6 +353,19 @@ class MainActivity : ComponentActivity() {
             if (update != null) runOnUiThread { availableAppUpdate = update }
         }.start()
         setContent {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(integrityVerified) {
+                        if (!integrityVerified) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent().changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                    }
+            ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             ONTunnelApp(
                 status = status,
@@ -367,6 +386,7 @@ class MainActivity : ComponentActivity() {
                 incomingServerFileUri = incomingServerFileUri,
                 onIncomingFileHandled = { incomingServerFileUri = null }
             )
+            }
             }
         }
         // Show the notification permission request only after Compose has drawn
