@@ -539,8 +539,12 @@ internal fun ONTunnelApp(
             }
         }
         if (fresh.isEmpty()) { message("These servers are already imported"); return }
-        // Put newly imported clipboard/file servers at the top, preserving their import order.
-        saveServers(fresh + servers)
+        // Insert imported clipboard/file servers immediately before the first
+        // subscription server, keeping existing local servers in their current order.
+        val insertAt = servers.indexOfFirst { it.subscription }
+            .takeIf { it >= 0 } ?: servers.size
+        val reordered = servers.toMutableList().apply { addAll(insertAt, fresh) }
+        saveServers(reordered)
         select(fresh.first().id)
         message("Imported ${fresh.size} server(s)")
     }
