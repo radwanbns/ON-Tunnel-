@@ -546,7 +546,8 @@ internal fun ONTunnelApp(
             }
         }
         if (fresh.isEmpty()) { message("These servers are already imported"); return }
-        saveServers(servers + fresh)
+        // Put newly imported clipboard/file servers at the top, preserving their import order.
+        saveServers(fresh + servers)
         select(fresh.first().id)
         message("Imported ${fresh.size} server(s)")
     }
