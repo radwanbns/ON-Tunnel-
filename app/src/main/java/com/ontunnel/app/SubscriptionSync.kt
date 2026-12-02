@@ -158,7 +158,7 @@ object SubscriptionSync {
                 }
                 // Keep every non-subscription server, including user-imported locked files.
                 val preserved = current.filter { !it.subscription && it !in legacySubscription }
-                val merged = newLocked + preserved
+                val merged = preserved + newLocked
                 store.save(merged)
                 if (merged.none { it.id == store.selectedId }) {
                     store.selectedId = merged.firstOrNull()?.id.orEmpty()
