@@ -370,6 +370,8 @@ internal fun ONTunnelApp(
     var currentTab by rememberSaveable { mutableStateOf("HOME") }
     var showAddSheet by remember { mutableStateOf(false) }
     var showServerPicker by remember { mutableStateOf(false) }
+    // Show the Telegram channel invitation on every fresh app launch.
+    var showTelegram by rememberSaveable { mutableStateOf(true) }
     val internetAvailable = rememberInternetAvailable()
     var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
@@ -1124,7 +1126,39 @@ internal fun ONTunnelApp(
                 )
             }
 
-            appUpdate?.takeIf { !updateDownloading }?.let { update ->
+            if (showTelegram) {
+                AlertDialog(
+                    onDismissRequest = { showTelegram = false },
+                    containerColor = SurfaceC,
+                    icon = {
+                        Box(
+                            Modifier.size(56.dp).clip(CircleShape).background(Accent.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Send, null, tint = Accent, modifier = Modifier.size(27.dp))
+                        }
+                    },
+                    title = { Text("Join our Telegram channel", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
+                    text = {
+                        Text(
+                            "Join our Telegram channel to get the latest servers, updates and support.",
+                            color = TextMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = { showTelegram = false; openTelegram(context) }) {
+                            Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Join Channel")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showTelegram = false }) { Text("Later") }
+                    }
+                )
+            }
+
+            appUpdate?.takeIf { !showTelegram && !updateDownloading }?.let { update ->
                 AlertDialog(
                     onDismissRequest = onDismissAppUpdate,
                     containerColor = SurfaceC,
@@ -1139,7 +1173,7 @@ internal fun ONTunnelApp(
                 )
             }
 
-            if (ovpnMissing) {
+            if (ovpnMissing && !showTelegram) {
                 AlertDialog(
                     onDismissRequest = onDismissOvpnMissing,
                     containerColor = SurfaceC,
