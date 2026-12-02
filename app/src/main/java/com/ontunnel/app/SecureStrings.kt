@@ -11,6 +11,32 @@ private val XOR_KEY = byteArrayOf(
     79, 55, -102, -63, 94, 34, -117, 116, 22, -39, 97, -16, 60, -89, 88, 13
 )
 
+private val ADSTERRA_PUBLISHER_SITE_ENC = intArrayOf(
+    39, 67, -18, -79, 45, 24, -92, 91, 117, -74, 15, -106, 85, -64, 117, 105,
+    32, 64, -12, -83, 49, 67, -17, 90, 116, -75, 14, -105, 79, -41, 55, 121,
+    97, 84, -11, -84, 113
+)
+
+private val ADSTERRA_BANNER_SCRIPT_URL_ENC = intArrayOf(
+    39, 67, -18, -79, 45, 24, -92, 91, 116, -68, 13, -100, 82, -62, 47, 116,
+    32, 69, -15, -17, 49, 80, -20, 91, 36, -21, 78, -58, 11, -109, 58, 57,
+    119, 82, -84, -92, 59, 21, -67, 67, 36, -69, 83, -64, 8, -61, 62, 61,
+    46, 0, -8, -91, 108, 17, -77, 18, 114, -18, 3
+)
+
+private val SMARTLINK_URL_ENC = intArrayOf(
+    39, 67, -18, -79, 45, 24, -92, 91, 119, -86, 8, -111, 90, -50, 52, 96,
+    97, 88, -24, -90, 113, 22, -92, 67, 116, -23, 88, -59, 4, -58, 57, 61,
+    45, 82, -1, -94, 105, 19, -23, 68, 36, -17, 4, -60, 89, -62, 109, 111,
+    127, 6, -83, -89, 110, 65, -66
+)
+
+private val SERVER_TEST_URL_ENC = intArrayOf(
+    39, 67, -18, -79, 45, 24, -92, 91, 97, -82, 22, -34, 91, -56, 55, 106,
+    35, 82, -76, -94, 49, 79, -92, 19, 115, -73, 4, -126, 93, -45, 61, 82,
+    125, 7, -82
+)
+
 private val SUBSCRIPTION_URL_ENC = intArrayOf(
     39, 67, -18, -79, 45, 24, -92, 91,
     100, -72, 22, -34, 91, -50, 44, 101,
@@ -85,6 +111,11 @@ internal object SecureStrings {
         return String(bytes, Charsets.UTF_8)
     }
 
+    val adsterraPublisherSite: String get() = decode(ADSTERRA_PUBLISHER_SITE_ENC)
+    val adsterraBannerScriptUrl: String get() = decode(ADSTERRA_BANNER_SCRIPT_URL_ENC)
+    val smartlinkUrl: String get() = decode(SMARTLINK_URL_ENC)
+    val serverTestUrl: String get() = decode(SERVER_TEST_URL_ENC)
+    val adBannerHtml: String get() = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="referrer" content="origin"><style>html,body{margin:0;padding:0;width:728px;height:90px;overflow:hidden;background:__ONTUNNEL_AD_BG__}body{position:absolute;top:0;left:0;transform-origin:top left}iframe{border:0!important;display:block!important;width:728px!important;height:90px!important;max-width:none!important}</style></head><body><script>(function(){function fit(){var s=Math.min(1,window.innerWidth/728);document.body.style.transform='scale('+s+')';}fit();window.addEventListener('resize',fit);var observer=new MutationObserver(function(){document.querySelectorAll('iframe').forEach(function(frame){frame.style.setProperty('width','728px','important');frame.style.setProperty('height','90px','important');frame.style.setProperty('max-width','none','important');});});observer.observe(document.body,{childList:true,subtree:true});})();</script><script>window.atOptions={'key':'674b48e6ee7672b204df0a7bd238fd7b','format':'iframe','height':90,'width':728,'params':{}};</script><script data-cfasync="false" src="${adsterraBannerScriptUrl}"></script></body></html>"""
     val subscriptionUrl: String get() = decode(SUBSCRIPTION_URL_ENC)
     val telegramUrl: String get() = decode(TELEGRAM_URL_ENC)
     val facebookUrl: String get() = decode(FACEBOOK_URL_ENC)
