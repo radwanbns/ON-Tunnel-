@@ -1,4 +1,4 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background_dark"/>
-    <item android:drawable="@drawable/splash_logo" android:gravity="center"/>
+    <item android:drawable="@drawable/splash_composite" android:gravity="center"/>
 </layer-list>
