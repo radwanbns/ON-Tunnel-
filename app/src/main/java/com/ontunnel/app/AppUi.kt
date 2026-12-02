@@ -244,13 +244,8 @@ private fun AdWebView(
     openClickedLinksExternally: Boolean = false,
 ) {
     val context = LocalContext.current
-    // Keep the native WebView canvas and the publisher document aligned with
-    // the currently selected ON Tunnel theme (including after theme changes).
-    val adBackground = if (Pal.dark) "#0A0E1A" else "#FFFFFF"
-    val adBackgroundInt = if (Pal.dark) android.graphics.Color.rgb(10, 14, 26)
-        else android.graphics.Color.WHITE
     AndroidView(
-        modifier = modifier.background(if (Pal.dark) Bg else Color.White),
+        modifier = modifier,
         factory = {
             WebView(context).apply {
                 layoutParams = ViewGroup.LayoutParams(
@@ -271,22 +266,8 @@ private fun AdWebView(
                 isVerticalScrollBarEnabled = false
                 isHorizontalScrollBarEnabled = false
                 overScrollMode = android.view.View.OVER_SCROLL_NEVER
-                setBackgroundColor(adBackgroundInt)
-                // Native ads need a real, network-loaded publisher origin. Loading
-                // generated HTML with loadDataWithBaseURL can result in an empty
-                // Native slot in Android WebView even when the same code works on Blogger.
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView?, finishedUrl: String?) {
-                        super.onPageFinished(view, finishedUrl)
-                        if (url == null) {
-                            view?.evaluateJavascript(
-                                "(function(){document.documentElement.style.backgroundColor='$adBackground';" +
-                                    "if(document.body)document.body.style.backgroundColor='$adBackground';})()",
-                                null
-                            )
-                        }
-                    }
-
                     override fun shouldOverrideUrlLoading(
                         view: WebView?,
                         request: android.webkit.WebResourceRequest?
@@ -307,22 +288,12 @@ private fun AdWebView(
                 }
                 webChromeClient = WebChromeClient()
                 if (url != null) loadUrl(url)
-                else loadDataWithBaseURL(baseUrl, html.orEmpty().replace("__ONTUNNEL_AD_BG__", adBackground), "text/html", "UTF-8", null)
+                else loadDataWithBaseURL(baseUrl, html.orEmpty(), "text/html", "UTF-8", null)
             }
         },
-        update = { view ->
-            view.setBackgroundColor(adBackgroundInt)
-            if (url == null) {
-                view.evaluateJavascript(
-                    "(function(){document.documentElement.style.backgroundColor='$adBackground';" +
-                        "if(document.body)document.body.style.backgroundColor='$adBackground';})()",
-                    null
-                )
-            }
-        }
+        update = { }
     )
 }
-
 
 @Composable
 private fun SmartLinkAdDialog(onDismiss: () -> Unit) {
