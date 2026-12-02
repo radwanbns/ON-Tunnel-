@@ -1,0 +1,6 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="#F4F7FB"/>
+    <item android:gravity="center">
+        <bitmap android:src="@drawable/splash_logo" android:gravity="center"/>
+    </item>
+</layer-list>
