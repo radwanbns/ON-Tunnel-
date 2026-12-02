@@ -1041,8 +1041,18 @@ internal fun ONTunnelApp(
                             onShareJson = ::shareServerJson,
                             onExportCot = { entry -> cotExportEntry = entry; cotLockEnabled = false },
                             onDuplicate = { entry ->
-                                val duplicate = entry.copy(id = java.util.UUID.randomUUID().toString(), name = entry.name + " (Copy)")
-                                saveServers(servers + duplicate)
+                                val duplicate = entry.copy(
+                                    id = java.util.UUID.randomUUID().toString(),
+                                    name = entry.name + " (Copy)"
+                                )
+                                // Keep the duplicate directly below its original server.
+                                // This prevents it from being appended to the bottom of the list.
+                                val originalIndex = servers.indexOfFirst { it.id == entry.id }
+                                val insertAt = if (originalIndex >= 0) originalIndex + 1 else servers.size
+                                val reordered = servers.toMutableList().apply {
+                                    add(insertAt.coerceIn(0, size), duplicate)
+                                }
+                                saveServers(reordered)
                                 select(duplicate.id)
                                 message("Server duplicated")
                             },
