@@ -305,7 +305,6 @@ class MainActivity : ComponentActivity() {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
         }
-        SubscriptionSync.schedule(this)
         // Close the app immediately if its signing certificate does not match.
         if (!AppIntegrity.isAppValid(this)) {
             finishAffinity()
