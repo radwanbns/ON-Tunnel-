@@ -371,6 +371,7 @@ internal fun ONTunnelApp(
     var showServerPicker by remember { mutableStateOf(false) }
     // Show the Telegram channel invitation on every fresh app launch.
     var showTelegram by rememberSaveable { mutableStateOf(true) }
+    var showChannelChoices by rememberSaveable { mutableStateOf(false) }
     val internetAvailable = rememberInternetAvailable()
     var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
@@ -1161,7 +1162,7 @@ internal fun ONTunnelApp(
                         )
                     },
                     confirmButton = {
-                        Button(onClick = { showTelegram = false; openTelegram(context) }) {
+                        Button(onClick = { showTelegram = false; showChannelChoices = true }) {
                             Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Join Channel")
@@ -1169,6 +1170,51 @@ internal fun ONTunnelApp(
                     },
                     dismissButton = {
                         TextButton(onClick = { showTelegram = false }) { Text("Later") }
+                    }
+                )
+            }
+
+            if (showChannelChoices) {
+                AlertDialog(
+                    shape = RoundedCornerShape(20.dp),
+                    onDismissRequest = { showChannelChoices = false },
+                    containerColor = SurfaceC,
+                    title = {
+                        Text("Choose a channel", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                    },
+                    text = {
+                        Text(
+                            "Follow ON Tunnel on YouTube or join our Telegram channel.",
+                            color = TextMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    confirmButton = {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                modifier = Modifier.weight(1f),
+                                onClick = { showChannelChoices = false; openYouTube(context) }
+                            ) {
+                                Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text("YouTube")
+                            }
+                            Button(
+                                modifier = Modifier.weight(1f),
+                                onClick = { showChannelChoices = false; openTelegram(context) }
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text("Telegram")
+                            }
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showChannelChoices = false }) { Text("Later") }
                     }
                 )
             }
