@@ -33,6 +33,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.combinedClickable
@@ -65,6 +66,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -1146,40 +1148,49 @@ internal fun ONTunnelApp(
                     onDismissRequest = { showTelegram = false },
                     containerColor = SurfaceC,
                     icon = {
-                        Box(
-                            Modifier.size(56.dp).clip(CircleShape).background(Accent.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Send, null, tint = Accent, modifier = Modifier.size(27.dp))
-                        }
+                        Image(
+                            painter = painterResource(R.drawable.splash_logo),
+                            contentDescription = "ON Tunnel",
+                            modifier = Modifier.size(58.dp).clip(CircleShape)
+                        )
                     },
                     title = { Text("Join our channels", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
                     text = {
-                        Text(
-                            "Follow ON Tunnel on YouTube and Telegram for the latest servers and updates.",
-                            color = TextMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
-                        )
-                    },
-                    confirmButton = {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            TextButton(onClick = { showTelegram = false; openYouTube(context) }) {
-                                Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("YouTube")
-                            }
-                            TextButton(onClick = { showTelegram = false; openTelegram(context) }) {
-                                Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Telegram")
+                            Text(
+                                "Follow ON Tunnel on YouTube and Telegram for the latest servers and updates.",
+                                color = TextMuted, textAlign = TextAlign.Center
+                            )
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                color = Accent.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, Accent.copy(alpha = 0.18f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TextButton(onClick = { showTelegram = false; openYouTube(context) }) {
+                                        Text("YouTube")
+                                    }
+                                    TextButton(onClick = { showTelegram = false; openTelegram(context) }) {
+                                        Text("Telegram")
+                                    }
+                                    TextButton(onClick = { showTelegram = false }) {
+                                        Text("Later", color = TextMuted)
+                                    }
+                                }
                             }
                         }
                     },
-                    dismissButton = {
-                        TextButton(onClick = { showTelegram = false }) { Text("Later") }
-                    }
+                    confirmButton = {},
+                    dismissButton = {}
                 )
             }
 
