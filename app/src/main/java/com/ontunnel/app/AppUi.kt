@@ -2114,7 +2114,12 @@ private fun LogsScreen(onBack: () -> Unit, onConfig: () -> Unit, onMore: () -> U
                     Modifier.fillMaxWidth().height(50.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    BannerAdSlot()
+                    AdWebView(
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        html = ONTUNNEL_BANNER_HTML,
+                        baseUrl = ADSTERRA_PUBLISHER_SITE,
+                        openClickedLinksExternally = true
+                    )
                 }
                 HomeConfigLogsBottomBar(
                     selectedTab = "LOGS",
