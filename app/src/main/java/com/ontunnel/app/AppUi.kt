@@ -756,13 +756,12 @@ internal fun ONTunnelApp(
         }
     }
 
+    // Let Compose draw the cached Home screen before starting the subscription refresh.
     LaunchedEffect(Unit) {
+        withFrameNanos { }
         runUpdate(auto = true)
     }
 
-    // Recreate the full themed UI when Light/Dark changes so nested screens
-    // and embedded ad WebViews cannot retain surfaces from the previous mode.
-    key(dark) {
     MaterialTheme(colorScheme = appColorScheme(dark), shapes = AppShapes) {
         Surface(
             color = Bg,
@@ -1417,7 +1416,7 @@ internal fun ONTunnelApp(
                 ) {
                     Surface(
                         modifier = Modifier
-                            .padding(bottom = 14.dp)
+                            .padding(bottom = 112.dp)
                             .height(54.dp),
                         shape = RoundedCornerShape(17.dp),
                         color = GreenOk,
@@ -1463,7 +1462,6 @@ internal fun ONTunnelApp(
                 )
             }
         }
-    }
     }
 }
 
