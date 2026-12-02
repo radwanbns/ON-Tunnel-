@@ -321,37 +321,6 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == Intent.ACTION_VIEW) incomingServerFileUri = intent.data
         val savedProto = getSharedPreferences("on_tunnel_core", MODE_PRIVATE).getString("active_proto", "").orEmpty()
         activeProto = if (ONTunnelVpnService.running) (if (SshTunnelService.running) "ssh" else "v2ray") else savedProto
-        if (activeProto == "openvpn") {
-            // The tunnel may still be up in OpenVPN for Android: re-attach to get its current state.
-            if (OpenVpnController.isInstalled(this)) {
-                ovpn.bind { err ->
-                    if (err == null) {
-                        try { if (ovpn.prepareApi() == null) ovpn.register() } catch (_: Exception) { }
-                    }
-                }
-            } else {
-                activeProto = ""
-                persistProto("")
-            }
-        }
-        ContextCompat.registerReceiver(
-            this, stateReceiver, IntentFilter(ONTunnelVpnService.ACTION_STATE),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-        ContextCompat.registerReceiver(
-            this, updateReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-        updateDownloadId = getSharedPreferences("app_update", MODE_PRIVATE)
-            .getLong("download_id", -1L)
-        if (updateDownloadId >= 0L) {
-            updateDownloading = true
-            mainHandler.post(updateProgressPoll)
-        }
-        Thread {
-            val update = AppUpdater.checkForUpdate(this)
-            if (update != null) runOnUiThread { availableAppUpdate = update }
-        }.start()
         setContent {
             Box(
                 modifier = Modifier
@@ -389,6 +358,37 @@ class MainActivity : ComponentActivity() {
             }
             }
         }
+        if (activeProto == "openvpn") {
+            // The tunnel may still be up in OpenVPN for Android: re-attach to get its current state.
+            if (OpenVpnController.isInstalled(this)) {
+                ovpn.bind { err ->
+                    if (err == null) {
+                        try { if (ovpn.prepareApi() == null) ovpn.register() } catch (_: Exception) { }
+                    }
+                }
+            } else {
+                activeProto = ""
+                persistProto("")
+            }
+        }
+        ContextCompat.registerReceiver(
+            this, stateReceiver, IntentFilter(ONTunnelVpnService.ACTION_STATE),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        ContextCompat.registerReceiver(
+            this, updateReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        updateDownloadId = getSharedPreferences("app_update", MODE_PRIVATE)
+            .getLong("download_id", -1L)
+        if (updateDownloadId >= 0L) {
+            updateDownloading = true
+            mainHandler.post(updateProgressPoll)
+        }
+        Thread {
+            val update = AppUpdater.checkForUpdate(this)
+            if (update != null) runOnUiThread { availableAppUpdate = update }
+        }.start()
         // Show the notification permission request only after Compose has drawn
         // the first screen, so startup never pauses on an empty activity window.
         window.decorView.post {
