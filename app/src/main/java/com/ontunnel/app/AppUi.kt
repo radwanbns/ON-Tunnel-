@@ -17,6 +17,12 @@ import android.widget.Toast
 import android.text.Html
 import android.text.method.LinkMovementMethod
 import android.widget.TextView
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.view.ViewGroup
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -192,6 +198,126 @@ private fun ServerPickerDialog(
     }
 }
 
+private fun hasValidatedInternet(context: Context): Boolean {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        ?: return false
+    val network = manager.activeNetwork ?: return false
+    val capabilities = manager.getNetworkCapabilities(network) ?: return false
+    // INTERNET alone is not enough on some OEMs (captive portal / no real route).
+    // VALIDATED means the system confirmed working connectivity.
+    val hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    return hasInternet && (validated ||
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+}
+
+@Composable
+private fun rememberInternetAvailable(): Boolean {
+    val context = LocalContext.current
+    var available by remember { mutableStateOf(hasValidatedInternet(context)) }
+    LaunchedEffect(context) {
+        while (true) {
+            available = hasValidatedInternet(context)
+            delay(2500)
+        }
+    }
+    return available
+}
+
+@Composable
+private fun AdWebView(
+    modifier: Modifier,
+    html: String? = null,
+    url: String? = null,
+    baseUrl: String = SecureStrings.adsterraPublisherSite,
+    openClickedLinksExternally: Boolean = false,
+) {
+    val context = LocalContext.current
+    AndroidView(
+        modifier = modifier,
+        factory = {
+            WebView(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.loadsImagesAutomatically = true
+                settings.databaseEnabled = true
+                android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                settings.loadWithOverviewMode = true
+                settings.useWideViewPort = true
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                settings.javaScriptCanOpenWindowsAutomatically = false
+                settings.setSupportMultipleWindows(false)
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = android.view.View.OVER_SCROLL_NEVER
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: android.webkit.WebResourceRequest?
+                    ): Boolean {
+                        if (openClickedLinksExternally && request?.hasGesture() == true) {
+                            return try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, request.url)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                                true
+                            } catch (_: ActivityNotFoundException) {
+                                false
+                            }
+                        }
+                        return false
+                    }
+                }
+                webChromeClient = WebChromeClient()
+                if (url != null) loadUrl(url)
+                else loadDataWithBaseURL(baseUrl, html.orEmpty(), "text/html", "UTF-8", null)
+            }
+        },
+        update = { }
+    )
+}
+
+@Composable
+private fun SmartLinkAdDialog(onDismiss: () -> Unit) {
+    BackHandler(onBack = onDismiss)
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
+            color = SurfaceC
+        ) {
+            Column(Modifier.fillMaxSize().padding(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Advertisement", color = TextMain, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Close advertisement", tint = TextMain)
+                    }
+                }
+                AdWebView(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    url = SecureStrings.smartlinkUrl,
+                    openClickedLinksExternally = true
+                )
+            }
+        }
+    }
+}
+
 private class EditorTarget(val entry: ServerEntry?, val profile: ServerProfile)
 private class OvpnEditorTarget(val entry: ServerEntry?, val profile: OvpnProfile)
 private class SshEditorTarget(val entry: ServerEntry?, val profile: SshProfile)
@@ -237,6 +363,8 @@ internal fun ONTunnelApp(
     var showServerPicker by remember { mutableStateOf(false) }
     // Show the Telegram channel invitation on every fresh app launch.
     var showTelegram by rememberSaveable { mutableStateOf(true) }
+    val internetAvailable = rememberInternetAvailable()
+    var showSmartLinkAd by rememberSaveable { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<EditorTarget?>(null) }
@@ -582,6 +710,21 @@ internal fun ONTunnelApp(
         if (sel == null) message("Please select a server first") else onConnect(sel)
     }
 
+    // Show the connection SmartLink at most once every 30 minutes,
+    // even when the user disconnects or switches servers repeatedly.
+    LaunchedEffect(status) {
+        if (status == VpnStatus.Connected && !showSmartLinkAd) {
+            val adPrefs = context.getSharedPreferences("ontunnel_ad_limits", Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val lastShown = adPrefs.getLong("smartlink_last_shown", 0L)
+            val cooldownMs = 1L * 60L * 1000L
+            if (now - lastShown >= cooldownMs) {
+                adPrefs.edit().putLong("smartlink_last_shown", now).apply()
+                showSmartLinkAd = true
+            }
+        }
+    }
+
     // Let Compose draw the cached Home screen before starting the subscription refresh.
     LaunchedEffect(Unit) {
         withFrameNanos { }
@@ -748,6 +891,17 @@ internal fun ONTunnelApp(
                         },
                         bottomBar = {
                             Column {
+                                Box(
+                                    Modifier.fillMaxWidth().height(50.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    AdWebView(
+                                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                                        html = SecureStrings.adBannerHtml,
+                                        baseUrl = SecureStrings.adsterraPublisherSite,
+                                        openClickedLinksExternally = true
+                                    )
+                                }
                                 HomeConfigLogsBottomBar(
                                     selectedTab = "HOME",
                                     onHome = { currentTab = "HOME" },
@@ -918,6 +1072,10 @@ internal fun ONTunnelApp(
 
 
             } // end else (no editor)
+
+            if (internetAvailable && showSmartLinkAd) {
+                SmartLinkAdDialog(onDismiss = { showSmartLinkAd = false })
+            }
 
             // ── Add-server sheet ───────────────────────────────────────
             if (showAddSheet) {
@@ -1963,6 +2121,17 @@ private fun LogsScreen(onBack: () -> Unit, onConfig: () -> Unit, onMore: () -> U
         containerColor = Bg,
         bottomBar = {
             Column {
+                Box(
+                    Modifier.fillMaxWidth().height(50.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AdWebView(
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        html = SecureStrings.adBannerHtml,
+                        baseUrl = SecureStrings.adsterraPublisherSite,
+                        openClickedLinksExternally = true
+                    )
+                }
                 HomeConfigLogsBottomBar(
                     selectedTab = "LOGS",
                     onHome = onBack,
