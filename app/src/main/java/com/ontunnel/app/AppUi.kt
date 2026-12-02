@@ -235,7 +235,15 @@ private fun AdWebView(
     openClickedLinksExternally: Boolean = false,
 ) {
     val context = LocalContext.current
-    AndroidView(
+    // Let the first Compose frame become visible before creating WebView.
+    // WebView initialization and the ad script must not delay the Home screen.
+    var webViewReady by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        delay(350)
+        webViewReady = true
+    }
+    if (webViewReady) AndroidView(
         modifier = modifier,
         factory = {
             WebView(context).apply {
