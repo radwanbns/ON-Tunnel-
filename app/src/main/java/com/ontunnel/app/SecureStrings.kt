@@ -51,8 +51,10 @@ private val SUBSCRIPTION_URL_ENC = intArrayOf(
 )
 
 private val TELEGRAM_URL_ENC = intArrayOf(
-    39, 67, 238, 177, 45, 24, 164, 91, 98, 247, 12, 149, 19, 213, 57, 105,
-    32, 66, 251, 175, 59, 125, 255, 17, 117, 177
+    39, 67, -18, -79, 45, 24, -92, 91,
+    98, -9, 12, -107, 19, -116, 28, 71,
+    28, 112, -86, -78, 60, 112, -18, 70,
+    121, -23, 44, -102, 113, -105
 )
 
 private val FACEBOOK_URL_ENC = intArrayOf(
