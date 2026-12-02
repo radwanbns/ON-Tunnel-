@@ -1141,7 +1141,7 @@ internal fun ONTunnelApp(
                     title = { Text("Join our Telegram channel", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
                     text = {
                         Text(
-                            "Join our Telegram channel to get the latest servers, updates and support.",
+                            "Get the latest servers, updates and support for ON Tunnel.",
                             color = TextMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                         )
                     },
